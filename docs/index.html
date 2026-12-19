@@ -126,6 +126,65 @@
       background:rgba(20,20,24,.92); border:1px solid rgba(212,180,131,.5); color:#fff; font:500 .9rem var(--sans); text-align:center; transition:translate .35s; }
     .toast.on { translate:-50% 0; }
 
+    /* Horário */
+    .clock { display:none; align-items:center; justify-content:center; gap:8px; margin:-8px auto 16px; padding:6px 14px; width:max-content; max-width:100%;
+      border-radius:999px; border:1px solid rgba(212,180,131,.45); font:500 .78rem var(--sans); color:var(--gold); }
+    .clock.on { display:flex; }
+    .clock.late { border-color:var(--err); color:var(--err); }
+    .clock svg { width:14px; height:14px; }
+
+    /* Seções da tela 2 */
+    .sec { margin:0 0 22px; }
+    .sec-h { display:flex; align-items:baseline; justify-content:space-between; margin:0 4px 10px; }
+    .sec-h h2 { margin:0; font:500 .72rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.75); }
+    .sec-h span { font:500 .78rem var(--sans); color:var(--gold); }
+
+    /* Trilha de desafios */
+    .trail { list-style:none; margin:0; padding:6px 16px; position:relative; }
+    .trail::before { content:""; position:absolute; left:37px; top:26px; bottom:26px; width:2px; background:rgba(255,255,255,.14); }
+    .stop { display:flex; align-items:center; gap:14px; padding:10px 0; cursor:pointer; position:relative; }
+    .stop .dot { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; z-index:1;
+      background:#1b1b1f; border:1.5px solid rgba(255,255,255,.3); font:500 1rem var(--serif); color:#fff; transition:transform .2s; }
+    .stop:active .dot { transform:scale(.92); }
+    .stop .t { flex:1; min-width:0; }
+    .stop .t b { display:block; font:500 .95rem var(--sans); }
+    .stop .t span { display:block; font-size:.76rem; color:rgba(255,255,255,.55); margin-top:2px; }
+    .stop .go { flex:none; width:22px; height:22px; color:rgba(255,255,255,.5); }
+    .stop.next .dot { border-color:var(--gold); color:var(--gold); box-shadow:0 0 0 5px rgba(212,180,131,.14); }
+    .stop.next .t span { color:var(--gold); }
+    .stop.wait .dot { border-style:dashed; border-color:var(--gold); }
+    .stop.done .dot { background:var(--gold); border-color:var(--gold); color:#111; }
+    .stop.done .t b { color:rgba(255,255,255,.75); }
+    .stop.done .go { color:var(--gold); }
+
+    /* Recompensas */
+    .rewards { display:flex; flex-direction:column; gap:10px; }
+    .rw { display:flex; gap:14px; align-items:center; padding:14px 16px; }
+    .rw .medal { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; border:1.5px solid rgba(255,255,255,.25); color:rgba(255,255,255,.45); }
+    .rw .medal svg { width:22px; height:22px; }
+    .rw .info { flex:1; min-width:0; }
+    .rw .info b { display:block; font:500 .95rem var(--sans); }
+    .rw .info span { display:block; font-size:.76rem; color:rgba(255,255,255,.55); margin-top:2px; }
+    .rw .mini { height:3px; border-radius:3px; background:rgba(255,255,255,.12); margin-top:8px; overflow:hidden; }
+    .rw .mini i { display:block; height:100%; background:rgba(212,180,131,.7); }
+    .rw.won { border-color:rgba(212,180,131,.6); background:rgba(212,180,131,.1); }
+    .rw.won .medal { background:var(--gold); border-color:var(--gold); color:#111; }
+    .rw .prize { margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(212,180,131,.16); color:#f3e3c6; font:500 .82rem/1.4 var(--sans); }
+
+    /* Conquista desbloqueada */
+    .modal { position:fixed; inset:0; z-index:30; display:none; place-items:center; padding:24px; background:rgba(8,8,10,.78); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+    .modal.on { display:grid; animation:rise .35s ease both; }
+    .modal .box { max-width:360px; width:100%; text-align:center; padding:30px 24px 22px; }
+    .modal .big { width:84px; height:84px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; background:var(--gold); color:#111; animation:pop .8s; }
+    .modal .big svg { width:40px; height:40px; }
+    .modal small { font:500 .7rem var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--gold); }
+    .modal h3 { font:italic 500 2rem/1.1 var(--serif); margin:8px 0 10px; }
+    .modal p { margin:0 0 18px; color:rgba(255,255,255,.8); line-height:1.5; }
+    .modal .prize { padding:12px 14px; border-radius:14px; background:rgba(212,180,131,.16); color:#f3e3c6; font-weight:500; margin-bottom:18px; }
+
+    .print .chip { position:absolute; left:10px; top:10px; max-width:calc(100% - 20px); padding:3px 8px; border-radius:999px; background:rgba(17,17,17,.78); color:var(--gold);
+      font:600 .6rem var(--sans); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
   </style>
 </head>
@@ -172,6 +231,10 @@
     <!-- PASSO 2: fotos do evento -->
     <section id="s2" class="screen" aria-label="Fotos do evento">
       <p class="hello">Olá, <span id="hiName"></span>. Agora é com você.</p>
+      <div class="clock" id="clock" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="clockTxt"></span>
+      </div>
       <div class="stats glass">
         <div class="count" id="count" aria-live="polite">0</div>
         <div class="stats-txt">
@@ -180,6 +243,18 @@
           <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
         </div>
       </div>
+      <div class="sec" id="trailSec" hidden>
+        <div class="sec-h"><h2>Trilha de desafios</h2><span id="trailCount"></span></div>
+        <ol class="trail glass" id="trail"></ol>
+        <input type="file" accept="image/*" id="chInput" hidden>
+      </div>
+
+      <div class="sec" id="rewardSec" hidden>
+        <div class="sec-h"><h2>Recompensas</h2><span id="rewardCount"></span></div>
+        <div class="rewards" id="rewards"></div>
+      </div>
+
+      <div class="sec-h"><h2>Suas fotos</h2></div>
       <div class="wall" id="wall"><p class="empty" id="empty">Toque na câmera abaixo. Suas fotos aparecem aqui. Depois é só tocar em <b>Enviar</b>.</p></div>
     </section>
   </main>
@@ -207,6 +282,17 @@
     </label>
   </nav>
 
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="box glass">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg></div>
+      <small>Conquista desbloqueada</small>
+      <h3 id="mTitle"></h3>
+      <p id="mText"></p>
+      <div class="prize" id="mPrize" hidden></div>
+      <button class="cta" id="mOk" type="button">Continuar fotografando</button>
+    </div>
+  </div>
+
   <div class="flash" id="flash"></div>
   <div class="toast" id="toast" role="status"></div>
 
@@ -220,16 +306,16 @@
     get: k => localStorage.getItem('ff_' + EVENT + '_' + k),
     set: (k, v) => localStorage.setItem('ff_' + EVENT + '_' + k, v),
   };
-  const MILESTONES = [
-    { n: 1,  msg: 'Primeiro momento registrado' },
-    { n: 3,  msg: 'O álbum está ganhando vida' },
-    { n: 5,  msg: 'Fotógrafo(a) oficial da festa', badge: true },
-    { n: 10, msg: 'Olhar de artista', badge: true },
-    { n: 20, msg: 'Lente de ouro', badge: true },
-  ];
+  const loadSet = k => { try { return new Set(JSON.parse(store.get(k) || '[]')); } catch (_) { return new Set(); } };
+  const saveSet = (k, s) => store.set(k, JSON.stringify([...s]));
+
+  // Configuração da festa, vinda do painel: horário, trilha de desafios e recompensas.
+  let CFG = { challenges: [], rewards: [], endsAt: '' };
   const queue = [];
-  let busy = false, pending = 0, selfieDone = false;
+  let busy = false, pending = 0, selfieDone = false, closed = false;
   let sent = Number(store.get('sent') || 0);
+  const done = loadSet('done');   // desafios cumpridos (ids)
+  const seen = loadSet('seen');   // recompensas já comemoradas
 
   // ---------- Fundo: mosaico (fotos Unsplash, licença gratuita) ----------
   const PHOTOS = [
@@ -301,6 +387,8 @@
     $('s2').classList.add('on');
     $('dock').classList.add('on');
     $('hiName').textContent = guest.value.trim().split(' ')[0];
+    if (closed) $('dock').classList.remove('on');
+    renderTrail();
     renderScore(false);
     window.scrollTo({ top: 0 });
   }
@@ -309,25 +397,34 @@
   // As fotos ficam na tela, marcadas. Toque numa foto para desmarcar/marcar.
   // Nada sobe até a pessoa tocar em "Enviar".
   const drafts = [];
-  for (const id of ['camInput', 'galInput', 'selfie2Input']) {
+  let currentChallenge = null;
+  for (const id of ['camInput', 'galInput', 'selfie2Input', 'chInput']) {
     $(id).addEventListener('change', e => {
-      for (const f of e.target.files) addToWall(f);
+      const ch = id === 'chInput' ? currentChallenge : null;
+      for (const f of e.target.files) addToWall(f, ch);
       e.target.value = '';
       refreshSend();
+      if (ch) { renderTrail(); toast('Foto do desafio pronta. Toque em Enviar.'); }
     });
   }
 
-  function addToWall(file) {
+  function addToWall(file, challenge) {
     if ($('empty')) $('empty').remove();
     const node = document.createElement('figure');
     const img = document.createElement('img');
     const previewUrl = URL.createObjectURL(file);
     img.src = previewUrl;
-    img.alt = 'Foto da festa';
+    img.alt = challenge ? 'Foto do desafio: ' + challenge.title : 'Foto da festa';
     const cap = document.createElement('figcaption');
     node.append(img, cap);
+    if (challenge) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = 'Desafio ' + (CFG.challenges.indexOf(challenge) + 1) + ' · ' + challenge.title;
+      node.appendChild(chip);
+    }
     $('wall').prepend(node);
-    const item = { file, kind: 'evento', cap, node, imgEl: img, previewUrl, retryTarget: node, picked: true };
+    const item = { file, kind: 'evento', challenge, cap, node, imgEl: img, previewUrl, retryTarget: node, picked: true };
     drafts.push(item);
     showDraft(item);
     node.addEventListener('click', () => {
@@ -335,7 +432,50 @@
       item.picked = !item.picked;
       showDraft(item);
       refreshSend();
+      if (item.challenge) renderTrail();
     });
+  }
+
+  // ---------- Trilha de desafios ----------
+  let inflight = null;
+  const isWaiting = ch => drafts.some(d => d.picked && d.challenge === ch) || queue.some(q => q.challenge === ch) ||
+    !!(inflight && inflight.challenge === ch);
+
+  function renderTrail() {
+    const list = CFG.challenges;
+    $('trailSec').hidden = !list.length;
+    if (!list.length) return;
+    const ol = $('trail');
+    ol.innerHTML = '';
+    const nextIdx = list.findIndex(c => !done.has(c.id) && !isWaiting(c));
+    list.forEach((ch, i) => {
+      const isDone = done.has(ch.id), waiting = !isDone && isWaiting(ch);
+      const li = document.createElement('li');
+      li.className = 'stop' + (isDone ? ' done' : waiting ? ' wait' : i === nextIdx ? ' next' : '');
+      li.setAttribute('role', 'button');
+      li.tabIndex = 0;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.textContent = isDone ? '✓' : i + 1;
+      const t = document.createElement('span');
+      t.className = 't';
+      const b = document.createElement('b');
+      b.textContent = ch.title;
+      const s = document.createElement('span');
+      s.textContent = isDone ? 'Cumprido · toque para outra foto' : waiting ? 'Foto pronta · toque em Enviar' : i === nextIdx ? 'Próximo desafio · toque para fotografar' : 'Toque para fotografar';
+      t.append(b, s);
+      li.append(dot, t);
+      li.insertAdjacentHTML('beforeend', '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>');
+      const open = () => {
+        if (closed) return toast('O envio de fotos foi encerrado.');
+        currentChallenge = ch;
+        $('chInput').click();
+      };
+      li.addEventListener('click', open);
+      li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      ol.appendChild(li);
+    });
+    $('trailCount').textContent = list.filter(c => done.has(c.id)).length + ' de ' + list.length;
   }
 
   function showDraft(item) {
@@ -351,6 +491,7 @@
   $('sendBtn').addEventListener('click', () => {
     const picked = drafts.filter(d => d.picked);
     if (!picked.length) return;
+    if (closed) return toast('O envio de fotos foi encerrado.');
     for (const item of picked) {
       drafts.splice(drafts.indexOf(item), 1);
       enqueue(item);
@@ -374,7 +515,11 @@
   async function pump() {
     if (busy) return;
     busy = true;
-    while (queue.length) await send(queue.shift());
+    while (queue.length) {
+      inflight = queue.shift();
+      await send(inflight);
+      inflight = null;
+    }
     busy = false;
   }
 
@@ -394,20 +539,22 @@
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const res = await callServer({ event: EVENT, data, mimeType: blob.type || 'image/jpeg', guest: guest.value.trim(),
-          folderId: store.get('folder') || '', kind: item.kind });
+          folderId: store.get('folder') || '', kind: item.kind, challenge: item.challenge ? item.challenge.id : '' });
         if (res && res.folderId) store.set('folder', res.folderId);
         pending--;
         setStatus(item, item.kind === 'selfie' ? 'Selfie recebida ✓' : 'No álbum', 'ok');
-        if (item.kind === 'evento') { sent++; store.set('sent', sent); renderScore(true); }
+        if (res && res.challenge && !done.has(res.challenge)) { done.add(res.challenge); saveSet('done', done); }
+        if (item.kind === 'evento') { sent++; store.set('sent', sent); renderTrail(); renderScore(true); }
         return;
       } catch (err) {
         lastErr = err;
-        if (/código|encerrado/i.test(err.message || '')) break;
+        if (/código|encerrado|começou/i.test(err.message || '')) break;
         setStatus(item, 'Tentando de novo', 'sending');
         await new Promise(r => setTimeout(r, 1500 * attempt));
       }
     }
     pending--;
+    if (item.challenge) renderTrail();
     setStatus(item, 'Toque para reenviar', 'err');
     toast((lastErr && lastErr.message) || 'Não deu para enviar. Toque na foto para tentar de novo.');
     const target = item.retryTarget;
@@ -465,29 +612,125 @@
     });
   }
 
-  // ---------- Progresso ----------
+  // ---------- Progresso e recompensas ----------
+  const rwKey = r => r.kind + ':' + r.n + ':' + r.title;
+  const metric = r => r.kind === 'desafios' ? CFG.challenges.filter(c => done.has(c.id)).length : sent;
+  const unit = (kind, n) => kind === 'desafios' ? (n === 1 ? 'desafio' : 'desafios') : (n === 1 ? 'foto' : 'fotos');
+
   function renderScore(animate) {
     $('count').textContent = sent;
-    const prev = [...MILESTONES].reverse().find(m => m.n <= sent);
-    const next = MILESTONES.find(m => m.badge && m.n > sent);
-    $('cheer').textContent = prev ? prev.msg : 'Registre o primeiro momento';
+    const rewards = CFG.rewards;
+    const won = rewards.filter(r => metric(r) >= r.n);
+    const locked = rewards.filter(r => metric(r) < r.n);
+
+    $('cheer').textContent = won.length ? won[won.length - 1].title
+      : sent ? (sent === 1 ? 'Primeiro momento registrado' : 'O álbum está ganhando vida') : 'Registre o primeiro momento';
+    // Próxima recompensa: a que está mais perto de ser liberada.
+    const next = locked.slice().sort((a, b) => metric(b) / b.n - metric(a) / a.n)[0];
     if (next) {
-      const base = ([...MILESTONES].reverse().find(m => m.badge && m.n <= sent) || { n: 0 }).n;
-      $('barFill').style.width = Math.round(((sent - base) / (next.n - base)) * 100) + '%';
-      const left = next.n - sent;
-      $('goal').textContent = 'Mais ' + left + (left === 1 ? ' foto' : ' fotos') + ' para: ' + next.msg;
+      const left = next.n - metric(next);
+      $('barFill').style.width = Math.round((metric(next) / next.n) * 100) + '%';
+      $('goal').textContent = 'Mais ' + left + ' ' + unit(next.kind, left) + ' para: ' + next.title;
     } else {
       $('barFill').style.width = '100%';
-      $('goal').textContent = 'Obrigado por eternizar esta festa.';
+      $('goal').textContent = rewards.length ? 'Você liberou todas as recompensas!' : 'Obrigado por eternizar esta festa.';
     }
+
+    renderRewards();
+
+    const fresh = won.filter(r => !seen.has(rwKey(r)));
+    fresh.forEach(r => seen.add(rwKey(r)));
+    if (fresh.length) saveSet('seen', seen);
+
     if (animate) {
       const c = $('count');
       c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
       flash();
-      const hit = MILESTONES.find(m => m.n === sent && m.badge);
-      if (hit) toast('Conquista: ' + hit.msg);
-      if (navigator.vibrate) navigator.vibrate(hit ? [40, 60, 40] : 20);
+      if (navigator.vibrate) navigator.vibrate(fresh.length ? [40, 60, 40] : 20);
+      fresh.forEach(celebrate);
     }
+  }
+
+  function renderRewards() {
+    const rewards = CFG.rewards;
+    $('rewardSec').hidden = !rewards.length;
+    if (!rewards.length) return;
+    const box = $('rewards');
+    box.innerHTML = '';
+    let wonCount = 0;
+    for (const r of rewards) {
+      const have = Math.min(metric(r), r.n), isWon = have >= r.n;
+      if (isWon) wonCount++;
+      const card = document.createElement('div');
+      card.className = 'rw glass' + (isWon ? ' won' : '');
+      card.innerHTML = '<span class="medal">' + (isWon
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>') +
+        '</span><div class="info"><b></b><span></span></div>';
+      card.querySelector('b').textContent = r.title;
+      card.querySelector('.info span').textContent = isWon ? 'Liberada!' : have + ' de ' + r.n + ' ' + unit(r.kind, r.n);
+      const info = card.querySelector('.info');
+      if (!isWon) {
+        info.insertAdjacentHTML('beforeend', '<div class="mini"><i></i></div>');
+        info.querySelector('.mini i').style.width = Math.round((have / r.n) * 100) + '%';
+      } else if (r.prize) {
+        const p = document.createElement('div');
+        p.className = 'prize';
+        p.textContent = '🎁 ' + r.prize;
+        info.appendChild(p);
+      }
+      box.appendChild(card);
+    }
+    $('rewardCount').textContent = wonCount + ' de ' + rewards.length;
+  }
+
+  // Comemoração em tela cheia, uma conquista por vez.
+  const party = [];
+  function celebrate(r) {
+    party.push(r);
+    if (party.length === 1) showParty();
+  }
+  function showParty() {
+    const r = party[0];
+    if (!r) return $('modal').classList.remove('on');
+    $('mTitle').textContent = r.title;
+    $('mText').textContent = 'Você chegou a ' + r.n + ' ' + unit(r.kind, r.n) + '. Continue registrando a festa!';
+    $('mPrize').hidden = !r.prize;
+    $('mPrize').textContent = r.prize ? '🎁 ' + r.prize : '';
+    $('modal').classList.add('on');
+    $('mOk').focus();
+  }
+  $('mOk').addEventListener('click', () => { party.shift(); showParty(); });
+
+  // ---------- Horário de envio ----------
+  const hm = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const dayHm = iso => {
+    const d = new Date(iso), today = new Date();
+    return d.toDateString() === today.toDateString() ? 'hoje às ' + hm(iso)
+      : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + hm(iso);
+  };
+
+  function tickClock() {
+    if (!CFG.endsAt || closed) return;
+    const left = Date.parse(CFG.endsAt) - Date.now();
+    const box = $('clock');
+    box.classList.add('on');
+    if (left <= 0) return closeNow();
+    const min = Math.ceil(left / 60000);
+    box.classList.toggle('late', min <= 30);
+    $('clockTxt').textContent = min <= 60
+      ? 'Faltam ' + min + ' min para o fim do envio de fotos'
+      : 'Envio de fotos aberto até ' + dayHm(CFG.endsAt);
+    setTimeout(tickClock, min <= 60 ? 15000 : 60000);
+  }
+
+  function closeNow() {
+    closed = true;
+    $('dock').classList.remove('on');
+    $('sendBtn').classList.remove('on');
+    $('clock').classList.add('on', 'late');
+    $('clockTxt').textContent = 'O envio de fotos foi encerrado. Obrigado! 💖';
+    toast('O envio de fotos foi encerrado.');
   }
 
   function flash() {
@@ -526,8 +769,20 @@
     if (!info.ok) return stop('Festa não encontrada', 'Leia de novo o QR Code da festa. 📸');
     $('evTitle').textContent = info.name;
     document.title = info.name + ' – Foto Festa';
-    if (!info.active) return stop(info.name, 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖');
+    const status = info.status || (info.active ? 'open' : 'closed');
+    if (status === 'soon') {
+      const wait = Date.parse(info.startsAt) - Date.now();
+      if (wait > 0 && wait < 864e5) setTimeout(() => location.reload(), wait + 1500);
+      return stop(info.name, 'O envio de fotos começa ' + dayHm(info.startsAt) + '. Volte nesse horário! ⏰');
+    }
+    if (status !== 'open') return stop(info.name, 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖');
     if (info.selfieText) $('selfieSub').textContent = info.selfieText;
+    CFG = {
+      challenges: Array.isArray(info.challenges) ? info.challenges : [],
+      rewards: Array.isArray(info.rewards) ? info.rewards : [],
+      endsAt: info.endsAt || '',
+    };
+    tickClock();
     $('s0').classList.remove('on');
     $('s1').classList.add('on');
     if (store.get('stage') === '2' && nameOk()) goStep2();

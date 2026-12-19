@@ -8,9 +8,14 @@
 ## Criando uma festa
 
 1. Abra o **painel** (link acima). No primeiro acesso, crie a senha de administrador. Depois disso, é só entrar com ela.
-2. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*) e, se quiser, mude a frase da selfie. Em seguida, clique em **Criar festa e gerar QR Code**.
-3. **Baixe o cartão** com o QR Code para imprimir ou **copie o link** para mandar por WhatsApp.
-4. No fim da festa, clique em **Encerrar envios**. Dá para reabrir quando quiser.
+2. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*) e, se quiser:
+   - mude a frase da selfie;
+   - defina o **horário de envio** (começa / termina) — fora dele o site não aceita fotos;
+   - monte a **trilha de desafios** (ou toque em *Usar sugestões*);
+   - ajuste as **recompensas**: liberadas com N fotos ou N desafios, com um prêmio opcional (ex.: *"Mostre esta tela no bar e ganhe um drink"*).
+3. Clique em **Criar festa e gerar QR Code**. **Baixe o cartão** para imprimir ou **copie o link** para mandar por WhatsApp.
+4. Para mudar algo depois, clique em **Editar** na lista. A mudança aparece na hora para os convidados.
+5. No fim da festa, clique em **Encerrar envios** (dá para reabrir) ou em **Excluir** — a pasta vai para a lixeira do Drive e pode ser recuperada por 30 dias.
 
 ---
 
@@ -18,10 +23,11 @@
 
 1. Lê o **QR Code** que está na mesa da festa.
 2. Digita o **nome** e tira uma **selfie de entrada**. A selfie serve para identificar quem tirou as fotos.
-3. Tira fotos ou escolhe da galeria. Elas ficam na tela, marcadas.
+3. Tira fotos ou escolhe da galeria — ou toca num **desafio da trilha** para fotografar aquele momento. As fotos ficam na tela, marcadas.
 4. Toca numa foto para desmarcar ou marcar de novo. Depois toca em **Enviar**.
+5. A cada foto enviada e desafio cumprido, avança nas **recompensas**. Ao liberar uma, aparece a comemoração na tela com o prêmio.
 
-A tela mostra um contador e conquistas ("Fotógrafo(a) oficial", "Lente de ouro"…) para incentivar o convidado a fotografar mais.
+Se a festa tiver horário de fim, a tela mostra quanto tempo falta (nos últimos 60 minutos, em contagem regressiva).
 
 ## Como fica no Google Drive
 
@@ -31,6 +37,7 @@ Foto Festa/                         ← pasta principal (criada sozinha)
     Ana Souza/                      ← uma pasta por participante (fotógrafo)
       00_SELFIE_Ana-Souza_….jpg     ← selfie de entrada: identifica quem fotografou
       2026-12-19_21-03-10_Ana-Souza_x1y2.jpg
+      2026-12-19_21-40-02_Ana-Souza_DESAFIO-O-brinde_k3m9.jpg   ← foto de desafio
     Bruno/
     Ana Souza (2)/                  ← mesmo nome, outra pessoa
 ```
@@ -39,7 +46,9 @@ O celular lembra qual é a pasta do participante. Assim, todas as fotos de uma p
 
 ## Recursos
 
-- **Várias festas**, cada uma com pasta própria, QR Code exclusivo e um botão para encerrar ou reabrir os envios.
+- **Várias festas**, cada uma com pasta própria, QR Code exclusivo, edição a qualquer momento, encerrar/reabrir e excluir.
+- **Horário de envio** por festa: agendada (o site avisa quando abre e recarrega sozinho), aberta, ou encerrada.
+- **Trilha de desafios** e **recompensas** configuráveis pelo painel, com comemoração na tela e prêmio opcional.
 - **Cartão com QR Code** pronto para imprimir (1200×1700 px), gerado pelo painel.
 - **Fotos otimizadas no celular**: são reduzidas para até 2560 px em JPEG antes do envio, o que deixa o envio rápido no 4G.
 - **Fila com 3 tentativas** automáticas. Se ainda assim falhar, é só tocar na foto para reenviar.
@@ -62,17 +71,17 @@ flowchart LR
 |---|---|---|
 | `docs/index.html` | GitHub Pages | Tela dos convidados. Busca os dados da festa e envia as fotos ao Apps Script com `fetch`. |
 | `Code.gs` | Google Apps Script | Recebe as fotos (`doPost`), cria as pastas no Drive, responde à API (`?api=event`) e atende o painel. |
-| `Admin.html` | Google Apps Script | Painel do organizador: criar festas, gerar os QR Codes, encerrar envios e configurar o site. |
-| `Index.html` | Google Apps Script | Versão da tela dos convidados servida pelo próprio Google. Só é usada se o site externo não estiver configurado. |
+| `Admin.html` | Google Apps Script | Painel do organizador: criar, editar e excluir festas, horário, desafios, recompensas e QR Codes. |
 
-Quando o endereço do site está salvo no painel, os links antigos (`…/exec?e=ID`) redirecionam sozinhos para o GitHub Pages. Por isso, os QR Codes já impressos continuam funcionando.
+Links antigos (`…/exec?e=ID`) redirecionam sozinhos para o site. Por isso, os QR Codes já impressos continuam funcionando.
+
+O progresso de cada convidado (fotos enviadas, desafios cumpridos, recompensas liberadas) fica guardado no próprio celular dele.
 
 ## Estrutura do repositório
 
 ```text
 Code.gs               servidor (Apps Script)
 Admin.html            painel do organizador
-Index.html            tela dos convidados servida pelo Google (alternativa)
 appsscript.json       manifesto do Apps Script (executa como você, acesso anônimo)
 docs/                 site dos convidados publicado no GitHub Pages
   index.html
@@ -104,12 +113,11 @@ npx clasp login
 
 | Mudou… | Faça |
 |---|---|
-| `Code.gs`, `Admin.html` ou `Index.html` | `npm run deploy`. O comando envia o código e atualiza a implantação de produção sem mudar o link `/exec`. |
+| `Code.gs` ou `Admin.html` | `npm run deploy`. O comando envia o código e atualiza a implantação de produção sem mudar o link `/exec`. |
 | `docs/index.html` | `git push`. O GitHub Pages publica em 1 ou 2 minutos. |
 
 > O `npm run deploy` usa o ID da implantação que está em `package.json`. Num fork, troque esse ID pelo da sua implantação.
 
-As telas `docs/index.html` e `Index.html` são parecidas. Se você mudar a experiência do convidado, ajuste as duas.
 
 ## Limites e cuidados
 

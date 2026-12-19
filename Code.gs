@@ -42,26 +42,24 @@ function doGet(e) {
   // API usada pelo site dos convidados hospedado fora do Google (sem a faixa de aviso).
   if (p.api === 'event') {
     const info = p.e ? getEvent_(p.e) : null;
-    return json_(info
-      ? { ok: true, name: info.name, selfieText: info.selfieText || SELFIE_PADRAO, active: !!info.active }
-      : { ok: false, error: 'Festa não encontrada.' });
+    if (!info) return json_({ ok: false, error: 'Festa não encontrada.' });
+    const cfg = eventConfig_(info);
+    return json_({
+      ok: true,
+      name: info.name,
+      status: eventStatus_(info),
+      active: eventStatus_(info) === 'open', // versão anterior do site lê este campo
+      selfieText: cfg.selfieText,
+      startsAt: cfg.startsAt,
+      endsAt: cfg.endsAt,
+      challenges: cfg.challenges,
+      rewards: cfg.rewards,
+    });
   }
 
-  // Se o site dos convidados estiver configurado, QR Codes antigos (…/exec?e=ID) vão para ele.
-  const siteUrl = getSiteUrl_();
-  if (siteUrl && p.e) return redirect_(eventLink_(siteUrl, p.e));
-
-  const ev = p.e ? getEvent_(p.e) : null;
-  if (!ev) return message_('Festa não encontrada', 'Leia de novo o QR Code da festa. 📸');
-  if (!ev.active) return message_(ev.name, 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖');
-
-  const t = HtmlService.createTemplateFromFile('Index');
-  t.eventId = p.e;
-  t.eventName = ev.name;
-  t.selfieText = ev.selfieText || SELFIE_PADRAO;
-  return t.evaluate()
-    .setTitle(ev.name + ' – Foto Festa')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+  // A tela dos convidados fica no site (GitHub Pages). Links …/exec?e=ID vão para ele.
+  if (p.e) return redirect_(eventLink_(getSiteUrl_(), p.e));
+  return message_('Foto Festa', 'Leia o QR Code da festa para enviar suas fotos. 📸');
 }
 
 function message_(title, text) {
@@ -110,14 +108,17 @@ function doPost(e) {
  * Recebe uma foto e salva na pasta do participante, dentro da pasta da festa:
  *   Foto Festa / <Festa> / <Participante> / fotos...
  * A selfie de entrada só identifica o fotógrafo: fica na pasta dele, com nome "00_SELFIE_...".
- * payload = { event, data (base64), mimeType, guest, folderId?, kind: 'selfie' | 'evento' }
- * Retorna { ok, folderId } — o celular guarda o folderId e manda de volta nos próximos envios.
+ * Fotos de um desafio da trilha ganham o nome do desafio no arquivo: "..._DESAFIO-Brinde_...".
+ * payload = { event, data (base64), mimeType, guest, folderId?, kind: 'selfie' | 'evento', challenge? }
+ * Retorna { ok, folderId, challenge } — o celular guarda o folderId e manda de volta nos próximos envios.
  */
 function uploadPhoto(payload) {
   if (!payload) throw new Error('Foto vazia.');
   const ev = getEvent_(payload.event);
   if (!ev) throw new Error('Código da festa inválido. Leia o QR Code de novo.');
-  if (!ev.active) throw new Error('O envio de fotos desta festa foi encerrado.');
+  const status = eventStatus_(ev);
+  if (status === 'soon') throw new Error('O envio de fotos ainda não começou.');
+  if (status !== 'open') throw new Error('O envio de fotos desta festa foi encerrado.');
   if (!payload.data) throw new Error('Foto vazia.');
 
   const mimeType = String(payload.mimeType || '');
@@ -130,12 +131,16 @@ function uploadPhoto(payload) {
   const guest = sanitize_(payload.guest) || 'convidado';
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm-ss');
   const rand = Math.random().toString(36).slice(2, 6);
-  const name = (isSelfie ? '00_SELFIE_' + guest + '_' + stamp : stamp + '_' + guest) +
+  const challenge = !isSelfie && payload.challenge
+    ? eventConfig_(ev).challenges.filter(c => c.id === payload.challenge)[0] || null
+    : null;
+  const tag = challenge ? '_DESAFIO-' + (sanitize_(challenge.title) || challenge.id) : '';
+  const name = (isSelfie ? '00_SELFIE_' + guest + '_' + stamp : stamp + '_' + guest + tag) +
     '_' + rand + '.' + extension_(mimeType);
 
   const folder = getGuestFolder_(ev, payload.folderId, String(payload.guest || '').trim());
   folder.createFile(Utilities.newBlob(bytes, mimeType, name));
-  return { ok: true, folderId: folder.getId() };
+  return { ok: true, folderId: folder.getId(), challenge: challenge ? challenge.id : null };
 }
 
 /**
@@ -231,16 +236,14 @@ function setPublicAppUrl(senha, url) {
 /**
  * Salva o endereço do site dos convidados (ex.: https://foto-festa.netlify.app).
  * Com ele, os QR Codes novos apontam para o site e os antigos são redirecionados.
- * Enviar vazio volta a usar a página do próprio Apps Script.
+ * Enviar vazio volta ao DEFAULT_SITE_URL.
  */
 function setSiteUrl(senha, url) {
   checkSenha_(senha);
   const clean = String(url || '').trim().split(/[?#]/)[0].replace(/\/index\.html$/, '').replace(/\/+$/, '');
   const props = PropertiesService.getScriptProperties();
   if (!clean) {
-    props.deleteProperty('site_url'); // volta ao DEFAULT_SITE_URL
-  } else if (clean === 'none') {
-    props.setProperty('site_url', 'none'); // usa a página do próprio Google
+    props.deleteProperty('site_url');
   } else {
     if (!/^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[A-Za-z0-9._~\/-]*)?$/.test(clean)) {
       throw new Error('Informe o endereço do site começando com https://');
@@ -250,27 +253,75 @@ function setSiteUrl(senha, url) {
   return { siteUrl: getSiteUrl_(), events: listEventsInternal_() };
 }
 
-/** Cria uma festa: pasta própria no Drive + código único para o QR Code. */
-function createEvent(senha, name, selfieText) {
+/**
+ * Cria uma festa: pasta própria no Drive + código único para o QR Code.
+ * cfg = { name, selfieText, startsAt, endsAt, challenges: [{id?, title}], rewards: [{kind, n, title, prize}] }
+ */
+function createEvent(senha, cfg) {
   checkSenha_(senha);
-  name = String(name || '').trim().slice(0, 80);
+  cfg = cfg || {};
+  const name = String(cfg.name || '').trim().slice(0, 80);
   if (name.length < 3) throw new Error('Escreva o nome da festa (mínimo 3 letras).');
+  const clean = cleanConfig_(cfg);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const root = getRootFolder_();
     const folder = root.createFolder(name);
-    const ev = {
+    const ev = Object.assign({
       name: name,
-      selfieText: String(selfieText || '').trim().slice(0, 120) || SELFIE_PADRAO,
       folderId: folder.getId(),
       active: true,
       created: new Date().toISOString(),
-    };
+    }, clean);
     const id = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
-    PropertiesService.getScriptProperties().setProperty('ev_' + id, JSON.stringify(ev));
+    saveEvent_(id, ev);
     return publicEvent_(id, ev);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Altera nome, frase da selfie, horário, desafios e recompensas de uma festa. */
+function updateEvent(senha, id, cfg) {
+  checkSenha_(senha);
+  cfg = cfg || {};
+  const name = String(cfg.name || '').trim().slice(0, 80);
+  if (name.length < 3) throw new Error('Escreva o nome da festa (mínimo 3 letras).');
+  const clean = cleanConfig_(cfg);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ev = getEvent_(id);
+    if (!ev) throw new Error('Festa não encontrada.');
+    if (name !== ev.name) {
+      try { DriveApp.getFolderById(ev.folderId).setName(name); } catch (_) { /* pasta sem acesso */ }
+    }
+    Object.assign(ev, clean, { name: name });
+    saveEvent_(id, ev);
+    return publicEvent_(id, ev);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Exclui a festa: o QR Code deixa de funcionar e a pasta (com todas as fotos)
+ * vai para a lixeira do Google Drive, de onde pode ser recuperada por 30 dias.
+ */
+function deleteEvent(senha, id) {
+  checkSenha_(senha);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ev = getEvent_(id);
+    if (!ev) throw new Error('Festa não encontrada.');
+    let trashed = false;
+    try { DriveApp.getFolderById(ev.folderId).setTrashed(true); trashed = true; } catch (_) { /* pasta já apagada */ }
+    PropertiesService.getScriptProperties().deleteProperty('ev_' + id);
+    return { trashed: trashed, events: listEventsInternal_() };
   } finally {
     lock.releaseLock();
   }
@@ -291,7 +342,7 @@ function setEventActive(senha, id, active) {
     const ev = getEvent_(id);
     if (!ev) throw new Error('Festa não encontrada.');
     ev.active = !!active;
-    PropertiesService.getScriptProperties().setProperty('ev_' + id, JSON.stringify(ev));
+    saveEvent_(id, ev);
     return publicEvent_(id, ev);
   } finally {
     lock.releaseLock();
@@ -338,8 +389,95 @@ function getAppUrl_() {
 
 function getSiteUrl_() {
   const saved = PropertiesService.getScriptProperties().getProperty('site_url');
-  if (saved === 'none') return '';
-  return saved || DEFAULT_SITE_URL;
+  return saved && saved !== 'none' ? saved : DEFAULT_SITE_URL;
+}
+
+// ---------------------------------------------------------------- horário, desafios e recompensas
+
+// Recompensas usadas quando a festa não tem nenhuma configurada.
+const DEFAULT_REWARDS = [
+  { kind: 'fotos', n: 5, title: 'Fotógrafo(a) oficial da festa', prize: '' },
+  { kind: 'fotos', n: 10, title: 'Olhar de artista', prize: '' },
+  { kind: 'fotos', n: 20, title: 'Lente de ouro', prize: '' },
+];
+
+/** Situação do envio: 'open', 'soon' (ainda não começou), 'ended' (horário acabou) ou 'closed' (encerrada no painel). */
+function eventStatus_(ev) {
+  if (!ev.active) return 'closed';
+  const now = Date.now();
+  if (ev.startsAt && now < Date.parse(ev.startsAt)) return 'soon';
+  if (ev.endsAt && now > Date.parse(ev.endsAt)) return 'ended';
+  return 'open';
+}
+
+function eventConfig_(ev) {
+  return {
+    selfieText: ev.selfieText || SELFIE_PADRAO,
+    startsAt: ev.startsAt || '',
+    endsAt: ev.endsAt || '',
+    challenges: ev.challenges || [],
+    rewards: ev.rewards || DEFAULT_REWARDS,
+  };
+}
+
+/** Valida e limpa o que vem do painel. */
+function cleanConfig_(cfg) {
+  const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+  const when = v => {
+    if (!v) return '';
+    const t = Date.parse(v);
+    if (isNaN(t)) throw new Error('Data ou hora inválida.');
+    return new Date(t).toISOString();
+  };
+
+  const startsAt = when(cfg.startsAt);
+  const endsAt = when(cfg.endsAt);
+  if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
+    throw new Error('O fim do envio precisa ser depois do início.');
+  }
+
+  const used = {};
+  const challenges = (Array.isArray(cfg.challenges) ? cfg.challenges : [])
+    .map(c => ({ id: String((c && c.id) || ''), title: str(c && c.title, 60) }))
+    .filter(c => c.title)
+    .slice(0, 20)
+    .map(c => {
+      let id = /^[a-z0-9]{1,12}$/.test(c.id) && !used[c.id] ? c.id : '';
+      while (!id || used[id]) id = Math.random().toString(36).slice(2, 8);
+      used[id] = true;
+      return { id: id, title: c.title };
+    });
+
+  const rewards = (Array.isArray(cfg.rewards) ? cfg.rewards : [])
+    .map(r => ({
+      kind: r && r.kind === 'desafios' ? 'desafios' : 'fotos',
+      n: Math.max(1, Math.min(999, parseInt(r && r.n, 10) || 0)),
+      title: str(r && r.title, 50),
+      prize: str(r && r.prize, 120),
+    }))
+    .filter(r => r.title)
+    .slice(0, 12)
+    .sort((a, b) => (a.kind === b.kind ? a.n - b.n : a.kind === 'fotos' ? -1 : 1));
+
+  const tooMany = rewards.filter(r => r.kind === 'desafios' && r.n > challenges.length)[0];
+  if (tooMany) {
+    throw new Error('A recompensa "' + tooMany.title + '" pede ' + tooMany.n +
+      ' desafios, mas a trilha tem ' + challenges.length + '.');
+  }
+
+  return {
+    selfieText: str(cfg.selfieText, 120) || SELFIE_PADRAO,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    challenges: challenges,
+    rewards: rewards,
+  };
+}
+
+function saveEvent_(id, ev) {
+  const raw = JSON.stringify(ev);
+  if (raw.length > 8500) throw new Error('Configuração grande demais. Use menos desafios ou textos mais curtos.');
+  PropertiesService.getScriptProperties().setProperty('ev_' + id, raw);
 }
 
 function eventLink_(base, id) {
@@ -407,10 +545,16 @@ function listEventsInternal_() {
 
 function publicEvent_(id, ev, baseUrl) {
   const url = getSiteUrl_() || baseUrl || getAppUrl_();
+  const cfg = eventConfig_(ev);
   return {
     id: id,
     name: ev.name,
-    selfieText: ev.selfieText,
+    selfieText: cfg.selfieText,
+    startsAt: cfg.startsAt,
+    endsAt: cfg.endsAt,
+    challenges: cfg.challenges,
+    rewards: cfg.rewards,
+    status: eventStatus_(ev),
     active: ev.active,
     created: ev.created,
     link: eventLink_(url, id),

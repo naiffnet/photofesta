@@ -44,6 +44,29 @@
     .linkbox input { margin:0; font-size:.82rem; color:rgba(255,255,255,.8); }
     .hint { color:rgba(255,255,255,.5); font-size:.8rem; margin:12px 0 0; }
     .warnbox { border-color:rgba(212,180,131,.55); }
+    h3 { font:500 .75rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin:26px 0 4px; padding-top:18px; border-top:1px solid rgba(255,255,255,.1); }
+    .hint.top { margin:0 0 12px; }
+    .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .pair label { margin-bottom:6px; }
+    input[type=datetime-local] { color-scheme:dark; font-size:.95rem; }
+    .list { display:flex; flex-direction:column; gap:8px; }
+    .item { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; padding:10px 12px; border:1px solid rgba(255,255,255,.12); border-radius:14px; }
+    .item input, .item select { margin-top:0; flex:1 1 120px; min-width:0; }
+    .item .num { flex:0 0 64px; text-align:center; }
+    .item .grow { flex:1 1 100%; }
+    .item .badge { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font:600 .75rem var(--sans); color:#111; background:var(--gold); align-self:center; }
+    select { display:block; padding:10px 0; font:400 .95rem var(--sans); color:#fff; background:none; border:0; border-bottom:1px solid rgba(255,255,255,.3); outline:none; flex:0 0 auto; }
+    select option { color:#111; }
+    .x { flex:none; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:none; color:#fff; cursor:pointer; font-size:1rem; line-height:1; align-self:center; }
+    .x:hover { border-color:var(--err); color:var(--err); }
+    .empty-list { color:rgba(255,255,255,.45); font-size:.85rem; padding:6px 2px; }
+    .actions { display:flex; gap:10px; margin-top:24px; flex-wrap:wrap; }
+    .actions .btn:not(.ghost) { flex:1; }
+    .actions .btn.ghost { height:52px; }
+    .btn.danger { border-color:rgba(255,138,128,.5); color:var(--err); }
+    .btn.danger:hover { border-color:var(--err); }
+    .tag.soon { border:1px solid var(--gold); color:var(--gold); }
+    li.editing { outline:1px solid var(--gold); outline-offset:8px; border-radius:6px; }
     details.card summary { cursor:pointer; list-style:none; font:500 .75rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.55); }
     details.card summary::-webkit-details-marker { display:none; }
     details.card summary::before { content:"⚙ "; }
@@ -103,8 +126,8 @@
       <p class="msg" id="urlMsg"></p>
     </section>
 
-    <section class="card">
-      <h2>Nova festa</h2>
+    <section class="card" id="editor">
+      <h2 id="editorTitle">Nova festa</h2>
       <label>Nome da festa
         <small>Ex.: 15 anos da Mariana · Casamento de Ana e Pedro</small>
         <input id="evName" maxlength="80">
@@ -113,7 +136,33 @@
         <small>Aparece para o convidado na entrada</small>
         <input id="evSelfie" maxlength="120" value="<?= selfiePadrao ?>">
       </label>
-      <button class="btn" id="createBtn">Criar festa e gerar QR Code</button>
+
+      <h3>Horário de envio</h3>
+      <p class="hint top">Fora deste horário o site não aceita fotos. Deixe em branco para liberar sem limite.</p>
+      <div class="pair">
+        <label>Começa<input type="datetime-local" id="evStart"></label>
+        <label>Termina<input type="datetime-local" id="evEnd"></label>
+      </div>
+
+      <h3>Trilha de desafios</h3>
+      <p class="hint top">O convidado toca no desafio e tira a foto. A foto vai para a pasta dele com o nome do desafio.</p>
+      <div id="chList" class="list"></div>
+      <div class="row">
+        <button class="btn ghost" type="button" id="addCh">+ Desafio</button>
+        <button class="btn ghost" type="button" id="suggestCh">Usar sugestões</button>
+      </div>
+
+      <h3>Recompensas</h3>
+      <p class="hint top">Liberadas por número de fotos enviadas ou de desafios cumpridos. O prêmio aparece na tela do convidado (ex.: "Mostre esta tela no bar e ganhe um drink").</p>
+      <div id="rwList" class="list"></div>
+      <div class="row">
+        <button class="btn ghost" type="button" id="addRw">+ Recompensa</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="createBtn">Criar festa e gerar QR Code</button>
+        <button class="btn ghost hidden" id="cancelEdit" type="button">Cancelar edição</button>
+      </div>
       <p class="msg" id="createMsg"></p>
     </section>
 
@@ -272,23 +321,130 @@
     }
   };
 
+  // ---------- Editor da festa (criar e editar) ----------
+  const SELFIE_DEFAULT = $('evSelfie').value;
+  const DEFAULT_REWARDS = [
+    { kind: 'fotos', n: 5, title: 'Fotógrafo(a) oficial da festa', prize: '' },
+    { kind: 'fotos', n: 10, title: 'Olhar de artista', prize: '' },
+    { kind: 'fotos', n: 20, title: 'Lente de ouro', prize: '' },
+  ];
+  const SUGGESTIONS = ['Foto com quem está sendo celebrado', 'O brinde', 'A pista de dança', 'Selfie em grupo',
+    'Um detalhe da decoração', 'A mesa de doces', 'Alguém dando risada', 'Foto com quem você acabou de conhecer'];
+  let editingId = null;
+
+  function el(tag, props, ...kids) {
+    const n = Object.assign(document.createElement(tag), props || {});
+    n.append(...kids);
+    return n;
+  }
+
+  function addChallenge(c) {
+    const box = $('chList');
+    const title = el('input', { maxLength: 60, placeholder: 'Ex.: Foto com os noivos', value: (c && c.title) || '' });
+    title.dataset.id = (c && c.id) || '';
+    const row = el('div', { className: 'item ch' }, el('span', { className: 'badge' }), title,
+      el('button', { className: 'x', type: 'button', title: 'Remover desafio', textContent: '×', onclick: () => { row.remove(); refreshLists(); } }));
+    box.appendChild(row);
+    refreshLists();
+    return title;
+  }
+
+  function addReward(r) {
+    r = r || { kind: 'fotos', n: 5, title: '', prize: '' };
+    const kind = el('select', {}, el('option', { value: 'fotos', textContent: 'fotos' }), el('option', { value: 'desafios', textContent: 'desafios' }));
+    kind.value = r.kind;
+    const n = el('input', { type: 'number', min: 1, max: 999, value: r.n, className: 'num', title: 'Quantidade' });
+    const title = el('input', { maxLength: 50, placeholder: 'Nome da conquista', value: r.title });
+    const prize = el('input', { maxLength: 120, placeholder: 'Prêmio (opcional): ex.: Mostre no bar e ganhe um drink', value: r.prize || '', className: 'grow' });
+    const row = el('div', { className: 'item rw' }, el('span', { textContent: 'Com', className: 'meta' }), n, kind, title,
+      el('button', { className: 'x', type: 'button', title: 'Remover recompensa', textContent: '×', onclick: () => { row.remove(); refreshLists(); } }), prize);
+    row._get = () => ({ kind: kind.value, n: Number(n.value), title: title.value, prize: prize.value });
+    $('rwList').appendChild(row);
+    refreshLists();
+    return title;
+  }
+
+  function refreshLists() {
+    [...$('chList').querySelectorAll('.badge')].forEach((b, i) => b.textContent = i + 1);
+    for (const id of ['chList', 'rwList']) {
+      const box = $(id);
+      const empty = box.querySelector('.empty-list');
+      const count = box.querySelectorAll('.item').length;
+      if (!count && !empty) box.appendChild(el('p', { className: 'empty-list', textContent: id === 'chList' ? 'Sem desafios: a trilha não aparece para o convidado.' : 'Sem recompensas.' }));
+      if (count && empty) empty.remove();
+    }
+  }
+
+  $('addCh').onclick = () => addChallenge().focus();
+  $('addRw').onclick = () => addReward().focus();
+  $('suggestCh').onclick = () => {
+    const have = new Set([...$('chList').querySelectorAll('input')].map(i => i.value.trim().toLowerCase()));
+    SUGGESTIONS.filter(s => !have.has(s.toLowerCase())).forEach(s => addChallenge({ title: s }));
+  };
+
+  // datetime-local <-> ISO (no fuso do navegador)
+  const toLocalInput = iso => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  const fromLocalInput = v => v ? new Date(v).toISOString() : '';
+  const fmt = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+  function fillEditor(ev) {
+    editingId = ev ? ev.id : null;
+    $('evName').value = ev ? ev.name : '';
+    $('evSelfie').value = ev ? ev.selfieText : SELFIE_DEFAULT;
+    $('evStart').value = toLocalInput(ev && ev.startsAt);
+    $('evEnd').value = toLocalInput(ev && ev.endsAt);
+    $('chList').innerHTML = ''; $('rwList').innerHTML = '';
+    ((ev && ev.challenges) || []).forEach(addChallenge);
+    ((ev ? ev.rewards : DEFAULT_REWARDS) || []).forEach(addReward);
+    refreshLists();
+    $('editorTitle').textContent = ev ? 'Editar festa · ' + ev.name : 'Nova festa';
+    $('createBtn').textContent = ev ? 'Salvar alterações' : 'Criar festa e gerar QR Code';
+    $('cancelEdit').classList.toggle('hidden', !ev);
+    msg($('createMsg'), '');
+    document.querySelectorAll('#events li').forEach(li => li.classList.toggle('editing', !!ev && li.dataset.id === ev.id));
+  }
+  $('cancelEdit').onclick = () => fillEditor(null);
+
+  function readEditor() {
+    return {
+      name: $('evName').value.trim(),
+      selfieText: $('evSelfie').value,
+      startsAt: fromLocalInput($('evStart').value),
+      endsAt: fromLocalInput($('evEnd').value),
+      challenges: [...$('chList').querySelectorAll('.item input')].map(i => ({ id: i.dataset.id, title: i.value })),
+      rewards: [...$('rwList').querySelectorAll('.item')].map(r => r._get()),
+    };
+  }
+
   $('createBtn').onclick = async () => {
-    const name = $('evName').value.trim();
-    if (name.length < 3) { msg($('createMsg'), 'Escreva o nome da festa.', 'err'); $('evName').focus(); return; }
+    const cfg = readEditor();
+    if (cfg.name.length < 3) { msg($('createMsg'), 'Escreva o nome da festa.', 'err'); $('evName').focus(); return; }
     $('createBtn').disabled = true;
-    msg($('createMsg'), 'Criando a pasta no Drive…');
+    msg($('createMsg'), editingId ? 'Salvando…' : 'Criando a pasta no Drive…');
     try {
-      const ev = await run('createEvent', senha, name, $('evSelfie').value);
-      msg($('createMsg'), 'Festa criada.', 'ok');
-      $('evName').value = '';
-      showResult(ev);
-      renderList(await run('listEvents', senha));
+      if (editingId) {
+        const ev = await run('updateEvent', senha, editingId, cfg);
+        renderList(await run('listEvents', senha));
+        fillEditor(ev);
+        msg($('createMsg'), 'Alterações salvas. O site dos convidados já mostra a versão nova.', 'ok');
+      } else {
+        const ev = await run('createEvent', senha, cfg);
+        fillEditor(null);
+        msg($('createMsg'), 'Festa criada.', 'ok');
+        showResult(ev);
+        renderList(await run('listEvents', senha));
+      }
     } catch (e) {
       msg($('createMsg'), e.message || 'Erro', 'err');
     } finally {
       $('createBtn').disabled = false;
     }
   };
+  fillEditor(null);
 
   async function showResult(ev) {
     $('result').classList.remove('hidden');
@@ -317,27 +473,44 @@
     const ul = $('events');
     ul.innerHTML = '';
     if (!list.length) { ul.innerHTML = '<li class="meta">Nenhuma festa ainda.</li>'; return; }
+    const STATUS = {
+      open: ['on', 'Recebendo fotos'], soon: ['soon', 'Agendada'],
+      ended: ['off', 'Horário encerrado'], closed: ['off', 'Encerrada'],
+    };
     for (const ev of list) {
       const li = document.createElement('li');
+      li.dataset.id = ev.id;
+      if (ev.id === editingId) li.classList.add('editing');
       const b = document.createElement('b');
       b.textContent = ev.name;
-      const tag = document.createElement('span');
-      tag.className = 'tag ' + (ev.active ? 'on' : 'off');
-      tag.textContent = ev.active ? 'Recebendo fotos' : 'Encerrada';
-      b.appendChild(tag);
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = 'Criada em ' + new Date(ev.created).toLocaleDateString('pt-BR');
-      const row = document.createElement('div');
-      row.className = 'row'; row.style.marginTop = '0';
-      const folder = document.createElement('a');
-      folder.className = 'btn ghost'; folder.textContent = 'Pasta'; folder.href = ev.folderUrl; folder.target = '_blank'; folder.rel = 'noopener';
+      const st = STATUS[ev.status] || STATUS[ev.active ? 'open' : 'closed'];
+      b.appendChild(el('span', { className: 'tag ' + st[0], textContent: st[1] }));
+      const parts = ['Criada em ' + new Date(ev.created).toLocaleDateString('pt-BR')];
+      if (ev.startsAt || ev.endsAt) parts.push('Envio: ' + (ev.startsAt ? fmt(ev.startsAt) : '…') + ' → ' + (ev.endsAt ? fmt(ev.endsAt) : '…'));
+      const nc = (ev.challenges || []).length, nr = (ev.rewards || []).length;
+      parts.push(nc + (nc === 1 ? ' desafio' : ' desafios') + ' · ' + nr + (nr === 1 ? ' recompensa' : ' recompensas'));
+      const meta = el('div', { className: 'meta', textContent: parts.join(' · ') });
+      const row = el('div', { className: 'row' });
+      row.style.marginTop = '0';
+      const folder = el('a', { className: 'btn ghost', textContent: 'Pasta', href: ev.folderUrl, target: '_blank', rel: 'noopener' });
       const toggle = button(ev.active ? 'Encerrar envios' : 'Reabrir envios', async () => {
         toggle.disabled = true;
         try { await run('setEventActive', senha, ev.id, !ev.active); renderList(await run('listEvents', senha)); }
         catch (e) { alert(e.message); toggle.disabled = false; }
       });
-      row.append(button('QR Code', () => showResult(ev)), folder, toggle);
+      const edit = button('Editar', () => { fillEditor(ev); $('editor').scrollIntoView({ behavior: 'smooth' }); $('evName').focus({ preventScroll: true }); });
+      const del = button('Excluir', async () => {
+        if (!confirm('Excluir a festa "' + ev.name + '"?\n\nO QR Code deixa de funcionar e a pasta com TODAS as fotos vai para a lixeira do Google Drive. Dá para recuperar pela lixeira por 30 dias.')) return;
+        del.disabled = true;
+        try {
+          const res = await run('deleteEvent', senha, ev.id);
+          if (editingId === ev.id) fillEditor(null);
+          if ($('resLink').value === ev.link) $('result').classList.add('hidden');
+          renderList(res.events || []);
+        } catch (e) { alert(e.message); del.disabled = false; }
+      });
+      del.classList.add('danger');
+      row.append(button('QR Code', () => showResult(ev)), edit, folder, toggle, del);
       li.append(b, meta, row);
       ul.appendChild(li);
     }

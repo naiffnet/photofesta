@@ -13,7 +13,7 @@ Os convidados **não precisam** de conta Google.
 
 ## Como atualizar no futuro via terminal (Clasp)
 
-Se você editar os arquivos locais (`Code.gs`, `Index.html`, `Admin.html`):
+Se você editar os arquivos locais (`Code.gs`, `Admin.html`):
 
 ```powershell
 npm.cmd run push
