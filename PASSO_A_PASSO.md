@@ -48,16 +48,15 @@ Festas criadas antes desta versão ainda têm as pastas antigas `Selfies dos con
 
 ## Site dos convidados sem o aviso do Google (grátis)
 
-Páginas abertas em `script.google.com` mostram a faixa "Este aplicativo foi criado por um usuário do Google Apps Script". Para sumir com ela, a tela dos convidados fica na pasta `site/` e é hospedada de graça no Netlify; o Apps Script continua recebendo as fotos e salvando no Drive.
+Páginas abertas em `script.google.com` mostram a faixa "Este aplicativo foi criado por um usuário do Google Apps Script". Para sumir com ela, a tela dos convidados fica na pasta `docs/` e é publicada de graça pelo **GitHub Pages** em:
 
-1. Crie uma conta gratuita em https://app.netlify.com (pode entrar com o Google).
-2. Abra https://app.netlify.com/drop e arraste a pasta `site` para a página.
-3. Em **Site configuration → Change site name**, escolha um nome, ex.: `foto-festa-william` → fica `https://foto-festa-william.netlify.app`.
-4. No painel (`?admin=1`), em **Site dos convidados**, cole esse endereço e clique em **Salvar endereço do site**.
+**https://naiffnet.github.io/photofesta/**
 
-Pronto: QR Codes novos apontam para o site, e os já impressos são redirecionados para ele.
-Para atualizar o site depois, abra o site no Netlify → **Deploys** → arraste a pasta `site` de novo.
-Se um dia mudar o link `/exec` do Apps Script, troque a linha `const API = …` em `site/index.html`.
+O Apps Script continua recebendo as fotos e salvando no Drive.
+
+- No painel (`?admin=1`), em **Site dos convidados**, fica salvo `https://naiffnet.github.io/photofesta/`. Assim os QR Codes novos apontam para o site, e os já impressos são redirecionados para ele.
+- Para atualizar o site: edite `docs/index.html` e faça `git push`. Em 1–2 minutos o GitHub publica sozinho.
+- Se um dia mudar o link `/exec` do Apps Script, troque a linha `const API = …` em `docs/index.html`.
 
 ### Esqueceu a senha do painel?
 Abra o projeto em **script.google.com**, selecione a função `resetarSenhaAdmin` no topo e clique em **Executar**. Depois acesse novamente o link `?admin=1` para definir uma nova senha.
