@@ -73,6 +73,8 @@
     .item .badge { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font:600 .75rem var(--sans); color:#111; background:var(--gold); align-self:center; }
     select { display:block; padding:10px 0; font:400 .95rem var(--sans); color:#fff; background:none; border:0; border-bottom:1px solid rgba(255,255,255,.3); outline:none; flex:0 0 auto; }
     select option { color:#111; }
+    select.preset { height:42px; padding:0 14px; border:1px solid rgba(255,255,255,.3); border-radius:999px; font:500 .88rem var(--sans); cursor:pointer; }
+    select.preset:hover { border-color:var(--gold); }
     .x { flex:none; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:none; color:#fff; cursor:pointer; font-size:1rem; line-height:1; align-self:center; }
     .x:hover { border-color:var(--err); color:var(--err); }
     .empty-list { color:rgba(255,255,255,.45); font-size:.85rem; padding:6px 2px; }
@@ -179,7 +181,9 @@
           <div id="chList" class="list"></div>
           <div class="row">
             <button class="btn ghost" type="button" id="addCh">+ Desafio</button>
-            <button class="btn ghost" type="button" id="suggestCh">Usar sugestões</button>
+            <select id="presetCh" class="preset" aria-label="Usar uma trilha pronta">
+              <option value="">Usar trilha pronta…</option>
+            </select>
           </div>
         </div>
         <p class="feat-off">Desligada: a trilha não aparece para o convidado.</p>
@@ -366,8 +370,23 @@
     { kind: 'fotos', n: 10, title: 'Olhar de artista', prize: '' },
     { kind: 'fotos', n: 20, title: 'Lente de ouro', prize: '' },
   ];
-  const SUGGESTIONS = ['Foto com quem está sendo celebrado', 'O brinde', 'A pista de dança', 'Selfie em grupo',
-    'Um detalhe da decoração', 'A mesa de doces', 'Alguém dando risada', 'Foto com quem você acabou de conhecer'];
+  // Trilhas prontas por tipo de festa. Depois de aplicar, dá para editar, remover ou acrescentar desafios.
+  const PRESETS = {
+    'Aniversário': ['Foto com o(a) aniversariante', 'O parabéns', 'Soprando as velas', 'A mesa do bolo',
+      'Selfie em grupo', 'Alguém dando risada', 'Um detalhe da decoração', 'Foto com quem você acabou de conhecer'],
+    '15 anos': ['A entrada da debutante', 'A valsa', 'A troca do sapato', 'A debutante com a família',
+      'O brinde', 'A pista de dança', 'Selfie com a debutante', 'Um detalhe do vestido'],
+    'Casamento': ['A entrada da noiva', 'A troca de alianças', 'O primeiro beijo dos noivos', 'O brinde',
+      'A primeira dança', 'O buquê sendo jogado', 'Selfie com os noivos', 'Um detalhe da decoração'],
+    'Formatura': ['O formando com o diploma', 'O lançamento do capelo', 'A turma reunida', 'O formando com a família',
+      'O brinde', 'A pista de dança', 'Selfie com o formando'],
+    'Chá de bebê / revelação': ['Os futuros papais juntos', 'A barrigona', 'A revelação ou a brincadeira',
+      'A mesa de doces', 'Os presentes', 'Selfie com a mamãe', 'Um detalhe da decoração'],
+    'Corporativo': ['A equipe reunida', 'Alguém no palco', 'Um momento de networking', 'O coffee break',
+      'Um brinde ao resultado', 'Selfie com quem você acabou de conhecer'],
+    'Festa em geral': ['Foto com quem está sendo celebrado', 'O brinde', 'A pista de dança', 'Selfie em grupo',
+      'Um detalhe da decoração', 'A mesa de doces', 'Alguém dando risada', 'Foto com quem você acabou de conhecer'],
+  };
   let editingId = null;
 
   function el(tag, props, ...kids) {
@@ -415,9 +434,16 @@
 
   $('addCh').onclick = () => addChallenge().focus();
   $('addRw').onclick = () => addReward().focus();
-  $('suggestCh').onclick = () => {
-    const have = new Set([...$('chList').querySelectorAll('input')].map(i => i.value.trim().toLowerCase()));
-    SUGGESTIONS.filter(s => !have.has(s.toLowerCase())).forEach(s => addChallenge({ title: s }));
+  Object.entries(PRESETS).forEach(([name, list]) =>
+    $('presetCh').appendChild(el('option', { value: name, textContent: name + ' · ' + list.length + ' desafios' })));
+  $('presetCh').onchange = e => {
+    const name = e.target.value;
+    e.target.value = '';
+    if (!name) return;
+    const filled = [...$('chList').querySelectorAll('.item input')].some(i => i.value.trim());
+    if (filled && !confirm('Trocar os desafios atuais pela trilha "' + name + '"?')) return;
+    $('chList').innerHTML = '';
+    PRESETS[name].forEach(title => addChallenge({ title }));
   };
 
   // datetime-local <-> ISO (no fuso do navegador)

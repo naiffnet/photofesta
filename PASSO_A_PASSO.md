@@ -1,4 +1,4 @@
-# Foto Festa — Guia de Produção
+﻿# Foto Festa — Guia de Produção
 
 Tudo gratuito: usa apenas o seu **Google Drive** e o **Google Apps Script**.
 Os convidados **não precisam** de conta Google.
@@ -29,7 +29,7 @@ E depois, em **script.google.com → Implantar → Gerenciar implantações → 
 3. Use as chaves **Ligado / Desligado** para escolher o que vale nesta festa e preencha o que estiver ligado:
    - **Selfie de entrada**: identifica o fotógrafo. Se desligada, o convidado entra só com o nome.
    - **Horário de envio**: começo e/ou fim. Se desligado, aceita fotos enquanto a festa estiver aberta.
-   - **Trilha de desafios**: momentos para fotografar. Toque em *Usar sugestões* para começar rápido.
+   - **Trilha de desafios**: momentos para fotografar. Escolha uma *trilha pronta* (Aniversário, 15 anos, Casamento, Formatura, Chá de bebê, Corporativo ou Festa em geral) e ajuste como quiser.
    - **Recompensas**: por número de fotos ou de desafios, com prêmio opcional.
 
    Desligar não apaga o que você preencheu: ao religar, tudo volta.

@@ -1,4 +1,4 @@
-# 📸 Foto Festa
+﻿# 📸 Foto Festa
 
 **Álbum colaborativo de festas, direto no seu Google Drive.** Os convidados leem um QR Code, tiram fotos pelo celular e elas caem numa pasta organizada por participante. Sem aplicativo, sem conta Google para o convidado e sem custo.
 
@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **Selfie de entrada** | O convidado tira uma selfie que identifica quem fotografou. Você escolhe a frase do convite. | O convidado só digita o nome e já começa a fotografar. | Ligado |
 | **Horário de envio** | O site só aceita fotos entre o **começo** e o **fim**. Dá para preencher só um dos dois. | As fotos são aceitas enquanto a festa estiver aberta. | Desligado |
-| **Trilha de desafios** | Aparece uma lista numerada de momentos para fotografar. Você digita os desafios ou toca em *Usar sugestões*. | A trilha não aparece para o convidado. | Desligado |
+| **Trilha de desafios** | Aparece uma lista numerada de momentos para fotografar. Você digita os desafios ou escolhe uma **trilha pronta** (Aniversário, 15 anos, Casamento, Formatura, Chá de bebê, Corporativo ou Festa em geral) e ajusta. | A trilha não aparece para o convidado. | Desligado |
 | **Recompensas** | São liberadas com N fotos ou N desafios e podem ter um prêmio opcional (ex.: *"Mostre esta tela no bar e ganhe um drink"*). | O convidado vê só o contador de fotos. | Ligado, com 3 recompensas prontas |
 
 - **Desligar não apaga nada.** Ao religar, o horário, os desafios e as recompensas voltam como estavam.
