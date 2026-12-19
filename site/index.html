@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Foto Festa</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📸%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0d0d0f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --gold:#d4b483; --ok:#8fd6b0; --err:#ff8a80; --serif:"Cormorant Garamond", Georgia, serif; --sans:"Inter", system-ui, sans-serif; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html { background:#0d0d0f; }
+    html, body { margin:0; min-height:100%; color:#fff; font-family:var(--sans); }
+
+    /* Fundo: mosaico de fotos em cinza */
+    .bg { position:fixed; inset:0; z-index:-2; overflow:hidden; }
+    .mosaic { columns:3; column-gap:3px; transform:rotate(-6deg) scale(1.3); transform-origin:center top; margin-top:-40px; }
+    .mosaic img { width:100%; margin-bottom:3px; object-fit:cover; display:block; break-inside:avoid; filter:grayscale(1) contrast(1.05); opacity:0; transition:opacity .8s; }
+    .mosaic img.in { opacity:1; }
+    .shade { position:fixed; inset:0; z-index:-1; transition:background .5s;
+      background:linear-gradient(180deg,rgba(10,10,12,.35) 0%,rgba(10,10,12,.55) 38%,rgba(10,10,12,.9) 100%); }
+    body.step2 .shade { background:linear-gradient(180deg,rgba(10,10,12,.7) 0%,rgba(10,10,12,.86) 30%,rgba(10,10,12,.94) 100%); }
+
+    main { max-width:460px; margin:0 auto; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:44px 24px 28px; }
+    .brand { display:flex; align-items:center; justify-content:center; gap:8px; font:500 .7rem var(--sans); letter-spacing:.32em; text-transform:uppercase; color:rgba(255,255,255,.85); }
+    .brand svg { width:16px; height:16px; color:var(--gold); }
+    .event { font:italic 500 2.7rem/1.04 var(--serif); text-align:center; margin:18px 0 10px; text-shadow:0 2px 20px rgba(0,0,0,.5); }
+    .rule { width:46px; height:1px; background:var(--gold); margin:0 auto 16px; }
+    .tag { text-align:center; font:400 .92rem/1.55 var(--sans); color:rgba(255,255,255,.8); margin:0; }
+
+    .screen { display:none; flex:1; flex-direction:column; animation:rise .5s ease both; }
+    .screen.on { display:flex; }
+    @keyframes rise { from { opacity:0; transform:translateY(10px); } }
+
+    .glass { background:rgba(255,255,255,.08); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+      border:1px solid rgba(255,255,255,.16); border-radius:22px; }
+
+    /* Passo 1 */
+    .card { margin-top:auto; padding:20px 18px 18px; }
+    .lbl { display:block; font:500 .72rem var(--sans); letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.7); }
+    .name { display:block; width:100%; margin:6px 0 18px; padding:10px 0; background:none; border:0; border-bottom:1px solid rgba(255,255,255,.35);
+      color:#fff; font:400 1.1rem var(--sans); outline:none; border-radius:0; transition:border-color .2s; }
+    .name::placeholder { color:rgba(255,255,255,.45); }
+    .name:focus { border-color:var(--gold); }
+    .shake .name { animation:shake .4s; border-color:var(--err); }
+    @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+    .selfie { display:flex; align-items:center; gap:14px; margin-bottom:18px; cursor:pointer; padding:4px 0; }
+    .selfie input, .dock input { display:none; }
+    .ring { width:68px; height:68px; border-radius:50%; border:1.5px solid var(--gold); display:grid; place-items:center; flex:none; color:var(--gold); overflow:hidden; position:relative; }
+    .ring svg { width:28px; height:28px; }
+    .ring img { width:100%; height:100%; object-fit:cover; filter:none; }
+    .ring.done::after { content:""; position:absolute; right:2px; bottom:2px; width:18px; height:18px; border-radius:50%;
+      background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/11px no-repeat; }
+    .selfie b { display:block; font:500 1rem var(--sans); }
+    .selfie span { font-size:.84rem; color:rgba(255,255,255,.68); }
+
+    .cta { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; height:56px; border:0; border-radius:999px; cursor:pointer;
+      background:#fff; color:#111; font:600 .98rem var(--sans); letter-spacing:.02em; transition:opacity .2s, transform .15s; }
+    .cta:active { transform:scale(.98); }
+    .cta[disabled] { opacity:.35; cursor:not-allowed; }
+    .cta svg { width:18px; height:18px; }
+    .skip { display:block; margin:12px auto 0; padding:10px; background:none; border:0; color:rgba(255,255,255,.6); font:400 .88rem var(--sans); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+
+    /* Passo 2 */
+    #s2 { padding-bottom:210px; }
+    .hello { text-align:center; font:italic 500 1.5rem var(--serif); margin:6px 0 18px; color:rgba(255,255,255,.9); }
+    .stats { display:flex; align-items:center; gap:16px; padding:16px 18px; margin-bottom:22px; }
+    .count { font:500 2.8rem/1 var(--serif); min-width:56px; text-align:center; }
+    .count.pop { animation:pop .5s; }
+    @keyframes pop { 40% { transform:scale(1.2); color:var(--gold); } }
+    .stats-txt { flex:1; }
+    .stats-txt b { display:block; font:500 .95rem var(--sans); }
+    .stats-txt span { display:block; font-size:.8rem; color:rgba(255,255,255,.6); margin-top:2px; }
+    .bar { height:3px; border-radius:3px; background:rgba(255,255,255,.15); margin-top:10px; overflow:hidden; }
+    .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .6s; }
+
+    .wall { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    .print { margin:0; background:#f4f4f4; padding:5px 5px 24px; border-radius:2px; position:relative; box-shadow:0 8px 20px rgba(0,0,0,.4); animation:dev .7s ease both; }
+    @keyframes dev { from { opacity:0; transform:translateY(-8px); filter:brightness(2.2); } }
+    .print img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+    .print figcaption { position:absolute; left:6px; right:6px; bottom:5px; font:500 .68rem var(--sans); letter-spacing:.06em; text-transform:uppercase; color:#777; display:flex; align-items:center; gap:5px; }
+    .print figcaption::before { content:""; width:6px; height:6px; border-radius:50%; background:#bbb; flex:none; }
+    .print.sending img { opacity:.55; }
+    .print.sending figcaption::before { background:#d4b483; animation:blink 1s infinite; }
+    .print.ok figcaption::before { background:#2fa36b; }
+    .print.ready, .print.off { cursor:pointer; }
+    .print.ready { outline:2px solid var(--gold); outline-offset:2px; }
+    .print.ready figcaption::before { background:var(--gold); }
+    .print.off img { opacity:.35; filter:grayscale(1); }
+    .print.off figcaption { color:#aaa; }
+    .sendbar { position:fixed; left:50%; bottom:calc(136px + env(safe-area-inset-bottom)); translate:-50% 0; z-index:6;
+      display:none; align-items:center; gap:10px; height:52px; padding:0 26px; border:0; border-radius:999px; cursor:pointer;
+      background:var(--gold); color:#111; font:600 .98rem var(--sans); box-shadow:0 8px 24px rgba(0,0,0,.45); white-space:nowrap; }
+    .sendbar.on { display:flex; animation:rise .3s ease both; }
+    .sendbar:active { transform:scale(.97); }
+    .sendbar svg { width:18px; height:18px; }
+    .print.err { cursor:pointer; outline:2px solid var(--err); outline-offset:2px; }
+    .print.err figcaption { color:#c0392b; }
+    .print.err figcaption::before { background:#c0392b; }
+    @keyframes blink { 50% { opacity:.2; } }
+    .empty { grid-column:1/-1; text-align:center; color:rgba(255,255,255,.55); font-size:.9rem; padding:30px 10px; border:1px dashed rgba(255,255,255,.2); border-radius:16px; }
+
+    /* Ícones no alcance do polegar */
+    .dock { position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); translate:-50% 0; z-index:5;
+      display:none; align-items:center; gap:26px; padding:10px 22px; border-radius:999px; }
+    .dock.on { display:flex; }
+    .tool { display:grid; place-items:center; cursor:pointer; position:relative; }
+    .tool .ico { width:52px; height:52px; border-radius:50%; display:grid; place-items:center; color:#fff; border:1px solid rgba(255,255,255,.25); transition:transform .15s; }
+    .tool .ico svg { width:22px; height:22px; }
+    .tool:active .ico { transform:scale(.92); }
+    .tool small { position:absolute; top:100%; margin-top:4px; font:500 .62rem var(--sans); letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.65); white-space:nowrap; }
+    .dock { padding-bottom:24px; }
+    .tool.main .ico { width:74px; height:74px; background:#fff; color:#111; border:0; box-shadow:0 0 0 5px rgba(255,255,255,.18); }
+    .tool.main .ico svg { width:30px; height:30px; }
+
+    /* Flash de câmera a cada foto enviada */
+    .flash { position:fixed; inset:0; background:#fff; z-index:20; pointer-events:none; opacity:0; }
+    .flash.go { animation:flash .5s ease-out; }
+    @keyframes flash { 0% { opacity:.75; } 100% { opacity:0; } }
+
+    .toast { position:fixed; left:50%; top:16px; translate:-50% -160%; z-index:9; max-width:90%; padding:12px 18px; border-radius:14px;
+      background:rgba(20,20,24,.92); border:1px solid rgba(212,180,131,.5); color:#fff; font:500 .9rem var(--sans); text-align:center; transition:translate .35s; }
+    .toast.on { translate:-50% 0; }
+
+    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><div class="mosaic" id="mosaic"></div></div>
+  <div class="shade" aria-hidden="true"></div>
+
+  <main>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>
+      Foto Festa
+    </div>
+    <h1 class="event" id="evTitle">&nbsp;</h1>
+    <div class="rule"></div>
+
+    <!-- Carregando / avisos -->
+    <section id="s0" class="screen on" aria-live="polite">
+      <p class="tag" id="s0msg">Abrindo o álbum da festa…</p>
+    </section>
+
+    <!-- PASSO 1: nome + selfie -->
+    <section id="s1" class="screen" aria-label="Entrada">
+      <p class="tag">Faça parte do álbum desta noite.<br>Suas fotos vão direto para a família.</p>
+      <div class="card glass" id="nameField">
+        <label class="lbl" for="guest">Seu nome</label>
+        <input class="name" id="guest" maxlength="40" placeholder="Como você se chama?" autocomplete="given-name" enterkeyhint="done">
+
+        <label class="selfie" id="selfieLabel" aria-label="Tirar selfie de entrada">
+          <input type="file" accept="image/*" capture="user" id="selfieInput">
+          <span class="ring" id="selfieRing">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>
+          </span>
+          <span><b>Selfie de entrada</b><span id="selfieSub">Para sabermos quem tirou as fotos.</span></span>
+        </label>
+
+        <button class="cta" id="goBtn" disabled>
+          Começar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button class="skip" id="skipBtn">Pular a selfie</button>
+      </div>
+    </section>
+
+    <!-- PASSO 2: fotos do evento -->
+    <section id="s2" class="screen" aria-label="Fotos do evento">
+      <p class="hello">Olá, <span id="hiName"></span>. Agora é com você.</p>
+      <div class="stats glass">
+        <div class="count" id="count" aria-live="polite">0</div>
+        <div class="stats-txt">
+          <b id="cheer">Registre o primeiro momento</b>
+          <span id="goal"></span>
+          <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+        </div>
+      </div>
+      <div class="wall" id="wall"><p class="empty" id="empty">Toque na câmera abaixo. Suas fotos aparecem aqui. Depois é só tocar em <b>Enviar</b>.</p></div>
+    </section>
+  </main>
+
+  <button class="sendbar" id="sendBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+    <span id="sendTxt">Enviar</span>
+  </button>
+
+  <nav class="dock glass" id="dock" aria-label="Ações de foto">
+    <label class="tool" aria-label="Enviar fotos da galeria">
+      <input type="file" accept="image/*" multiple id="galInput">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L8 21"/></svg></span>
+      <small>Galeria</small>
+    </label>
+    <label class="tool main" aria-label="Tirar foto da festa">
+      <input type="file" accept="image/*" capture="environment" id="camInput">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+      <small>Foto</small>
+    </label>
+    <label class="tool" aria-label="Tirar foto com a câmera da frente">
+      <input type="file" accept="image/*" capture="user" id="selfie2Input">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+      <small>Selfie</small>
+    </label>
+  </nav>
+
+  <div class="flash" id="flash"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+  // Endereço do Apps Script que recebe as fotos e salva no Google Drive.
+  const API = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA/exec';
+
+  const $ = id => document.getElementById(id);
+  const EVENT = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-f0-9]/g, '');
+  const store = {
+    get: k => localStorage.getItem('ff_' + EVENT + '_' + k),
+    set: (k, v) => localStorage.setItem('ff_' + EVENT + '_' + k, v),
+  };
+  const MILESTONES = [
+    { n: 1,  msg: 'Primeiro momento registrado' },
+    { n: 3,  msg: 'O álbum está ganhando vida' },
+    { n: 5,  msg: 'Fotógrafo(a) oficial da festa', badge: true },
+    { n: 10, msg: 'Olhar de artista', badge: true },
+    { n: 20, msg: 'Lente de ouro', badge: true },
+  ];
+  const queue = [];
+  let busy = false, pending = 0, selfieDone = false;
+  let sent = Number(store.get('sent') || 0);
+
+  // ---------- Fundo: mosaico (fotos Unsplash, licença gratuita) ----------
+  const PHOTOS = [
+    '1520854221256-17451cc331bf','1640827013600-1f5411ec366b','1510154221590-ff63e90a136f','1532712938310-34cb3982ef74',
+    '1763959949905-efd5c86d6b27','1604917621956-10dfa7cce2e7','1583939003579-730e3918a45a','1770135005669-0094609c733e',
+    '1714611302520-5afa2c3e26df','1470116945706-e6bf5d5a53ca','1519741497674-611481863552','1577998474517-7eeeed4e448a',
+    '1776013836730-a532b0796974','1773243086679-20c427d28092','1591604466107-ec97de577aff','1606800052052-a08af7148866',
+    '1606216794079-73f85bbd57d5','1517263904808-5dc91e3e7044','1465495976277-4387d4b0b4c6'
+  ];
+  (function buildMosaic() {
+    const box = $('mosaic');
+    const heights = [150, 110, 180, 130, 160, 120];
+    const total = Math.ceil(window.innerHeight / 140) * 3 + 9;
+    for (let i = 0; i < total; i++) {
+      const h = heights[i % heights.length];
+      const img = new Image();
+      img.alt = '';
+      img.style.height = h + 'px';
+      img.onload = () => img.classList.add('in');
+      img.src = 'https://images.unsplash.com/photo-' + PHOTOS[(i * 5) % PHOTOS.length] + '?w=300&h=' + h * 2 + '&q=55&auto=format&fit=crop&sat=-100';
+      box.appendChild(img);
+    }
+  })();
+
+  // ---------- Passo 1 ----------
+  const guest = $('guest');
+  guest.value = localStorage.getItem('ff_name') || '';
+  const nameOk = () => guest.value.trim().length >= 2;
+  const refreshStep1 = () => { $('goBtn').disabled = !(nameOk() && selfieDone); };
+  guest.addEventListener('input', () => { localStorage.setItem('ff_name', guest.value.trim()); refreshStep1(); });
+  guest.addEventListener('keydown', e => { if (e.key === 'Enter') guest.blur(); });
+
+  function requireName(e) {
+    if (nameOk()) return true;
+    e.preventDefault();
+    const f = $('nameField');
+    f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+    guest.focus();
+    toast('Primeiro, escreva seu nome');
+    return false;
+  }
+  $('selfieLabel').addEventListener('click', e => { if (!e.target.closest('input')) requireName(e); });
+  $('skipBtn').addEventListener('click', e => { if (requireName(e)) goStep2(); });
+  $('goBtn').addEventListener('click', goStep2);
+
+  $('selfieInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const ring = $('selfieRing');
+    ring.innerHTML = '';
+    const img = document.createElement('img');
+    if (window._selfiePreviewUrl) URL.revokeObjectURL(window._selfiePreviewUrl);
+    window._selfiePreviewUrl = URL.createObjectURL(file);
+    img.src = window._selfiePreviewUrl;
+    img.alt = 'Sua selfie';
+    ring.appendChild(img);
+    ring.classList.add('done');
+    selfieDone = true;
+    refreshStep1();
+    flash();
+    enqueue({ file, kind: 'selfie', cap: $('selfieSub'), node: null, imgEl: img, previewUrl: null, retryTarget: $('selfieLabel') });
+  });
+
+  function goStep2() {
+    store.set('stage', '2');
+    document.body.classList.add('step2');
+    $('s1').classList.remove('on');
+    $('s2').classList.add('on');
+    $('dock').classList.add('on');
+    $('hiName').textContent = guest.value.trim().split(' ')[0];
+    renderScore(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- Passo 2 ----------
+  // As fotos ficam na tela, marcadas. Toque numa foto para desmarcar/marcar.
+  // Nada sobe até a pessoa tocar em "Enviar".
+  const drafts = [];
+  for (const id of ['camInput', 'galInput', 'selfie2Input']) {
+    $(id).addEventListener('change', e => {
+      for (const f of e.target.files) addToWall(f);
+      e.target.value = '';
+      refreshSend();
+    });
+  }
+
+  function addToWall(file) {
+    if ($('empty')) $('empty').remove();
+    const node = document.createElement('figure');
+    const img = document.createElement('img');
+    const previewUrl = URL.createObjectURL(file);
+    img.src = previewUrl;
+    img.alt = 'Foto da festa';
+    const cap = document.createElement('figcaption');
+    node.append(img, cap);
+    $('wall').prepend(node);
+    const item = { file, kind: 'evento', cap, node, imgEl: img, previewUrl, retryTarget: node, picked: true };
+    drafts.push(item);
+    showDraft(item);
+    node.addEventListener('click', () => {
+      if (!drafts.includes(item)) return;
+      item.picked = !item.picked;
+      showDraft(item);
+      refreshSend();
+    });
+  }
+
+  function showDraft(item) {
+    setStatus(item, item.picked ? 'Para enviar' : 'Não enviar', item.picked ? 'ready' : 'off');
+  }
+
+  function refreshSend() {
+    const n = drafts.filter(d => d.picked).length;
+    $('sendTxt').textContent = 'Enviar ' + n + (n === 1 ? ' foto' : ' fotos');
+    $('sendBtn').classList.toggle('on', n > 0);
+  }
+
+  $('sendBtn').addEventListener('click', () => {
+    const picked = drafts.filter(d => d.picked);
+    if (!picked.length) return;
+    for (const item of picked) {
+      drafts.splice(drafts.indexOf(item), 1);
+      enqueue(item);
+    }
+    refreshSend();
+    toast(picked.length === 1 ? 'Enviando sua foto…' : 'Enviando ' + picked.length + ' fotos…');
+  });
+
+  // ---------- Envio ----------
+  window.addEventListener('beforeunload', e => {
+    if (pending > 0 || drafts.some(d => d.picked)) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  function enqueue(item) {
+    pending++;
+    setStatus(item, 'Na fila', 'sending');
+    queue.push(item);
+    pump();
+  }
+
+  async function pump() {
+    if (busy) return;
+    busy = true;
+    while (queue.length) await send(queue.shift());
+    busy = false;
+  }
+
+  async function send(item) {
+    setStatus(item, 'Enviando', 'sending');
+    let blob;
+    try { blob = await shrink(item.file); } catch (_) { blob = item.file; }
+    if (blob !== item.file && item.imgEl && item.previewUrl) {
+      const compactUrl = URL.createObjectURL(blob);
+      item.imgEl.src = compactUrl;
+      URL.revokeObjectURL(item.previewUrl);
+      item.previewUrl = null;
+      item.file = blob;
+    }
+    const data = await toBase64(blob);
+    let lastErr;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const res = await callServer({ event: EVENT, data, mimeType: blob.type || 'image/jpeg', guest: guest.value.trim(),
+          folderId: store.get('folder') || '', kind: item.kind });
+        if (res && res.folderId) store.set('folder', res.folderId);
+        pending--;
+        setStatus(item, item.kind === 'selfie' ? 'Selfie recebida ✓' : 'No álbum', 'ok');
+        if (item.kind === 'evento') { sent++; store.set('sent', sent); renderScore(true); }
+        return;
+      } catch (err) {
+        lastErr = err;
+        if (/código|encerrado/i.test(err.message || '')) break;
+        setStatus(item, 'Tentando de novo', 'sending');
+        await new Promise(r => setTimeout(r, 1500 * attempt));
+      }
+    }
+    pending--;
+    setStatus(item, 'Toque para reenviar', 'err');
+    toast((lastErr && lastErr.message) || 'Não deu para enviar. Toque na foto para tentar de novo.');
+    const target = item.retryTarget;
+    const retry = ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      target.removeEventListener('click', retry, true);
+      enqueue(item);
+    };
+    target.addEventListener('click', retry, true);
+  }
+
+  function setStatus(item, text, cls) {
+    item.cap.textContent = text;
+    if (item.node) item.node.className = 'print ' + (cls || '');
+  }
+
+  // Envia como texto simples: o navegador não faz pré-verificação CORS e o Apps Script aceita.
+  async function callServer(payload) {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'upload' }, payload)) });
+    if (!r.ok) throw new Error('Sem conexão com o álbum. Tente de novo.');
+    const res = await r.json();
+    if (!res || !res.ok) throw new Error((res && res.error) || 'Não deu para enviar.');
+    return res;
+  }
+
+  // Reduz para no máximo 2560 px: qualidade ótima, envio rápido no 4G e libera memória do celular.
+  async function shrink(file, max = 2560, quality = 0.85) {
+    if (file.type === 'image/jpeg' && file.size < 1.5e6) return file;
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i); i.onerror = rej;
+        i.src = objUrl;
+      });
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const out = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('conversão')), 'image/jpeg', quality));
+      c.width = c.height = 0;
+      return out;
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  function toBase64(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // ---------- Progresso ----------
+  function renderScore(animate) {
+    $('count').textContent = sent;
+    const prev = [...MILESTONES].reverse().find(m => m.n <= sent);
+    const next = MILESTONES.find(m => m.badge && m.n > sent);
+    $('cheer').textContent = prev ? prev.msg : 'Registre o primeiro momento';
+    if (next) {
+      const base = ([...MILESTONES].reverse().find(m => m.badge && m.n <= sent) || { n: 0 }).n;
+      $('barFill').style.width = Math.round(((sent - base) / (next.n - base)) * 100) + '%';
+      const left = next.n - sent;
+      $('goal').textContent = 'Mais ' + left + (left === 1 ? ' foto' : ' fotos') + ' para: ' + next.msg;
+    } else {
+      $('barFill').style.width = '100%';
+      $('goal').textContent = 'Obrigado por eternizar esta festa.';
+    }
+    if (animate) {
+      const c = $('count');
+      c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+      flash();
+      const hit = MILESTONES.find(m => m.n === sent && m.badge);
+      if (hit) toast('Conquista: ' + hit.msg);
+      if (navigator.vibrate) navigator.vibrate(hit ? [40, 60, 40] : 20);
+    }
+  }
+
+  function flash() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const f = $('flash');
+    f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), 3200);
+  }
+
+  // ---------- Início: busca o nome e a situação da festa ----------
+  function stop(title, text) {
+    $('evTitle').textContent = title;
+    $('s0msg').textContent = text;
+  }
+
+  (async function start() {
+    if (!EVENT) return stop('Festa não encontrada', 'Leia de novo o QR Code da festa. 📸');
+    let info;
+    for (let attempt = 1; attempt <= 3 && !info; attempt++) {
+      try {
+        const r = await fetch(API + '?api=event&e=' + encodeURIComponent(EVENT));
+        info = await r.json();
+      } catch (_) {
+        await new Promise(r => setTimeout(r, 1200 * attempt));
+      }
+    }
+    if (!info) return stop('Sem conexão', 'Verifique a internet e abra o link de novo.');
+    if (!info.ok) return stop('Festa não encontrada', 'Leia de novo o QR Code da festa. 📸');
+    $('evTitle').textContent = info.name;
+    document.title = info.name + ' – Foto Festa';
+    if (!info.active) return stop(info.name, 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖');
+    if (info.selfieText) $('selfieSub').textContent = info.selfieText;
+    $('s0').classList.remove('on');
+    $('s1').classList.add('on');
+    if (store.get('stage') === '2' && nameOk()) goStep2();
+    refreshStep1();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root { --gold:#d4b483; --ok:#8fd6b0; --err:#ff8a80; --serif:"Cormorant Garamond", Georgia, serif; --sans:"Inter", system-ui, sans-serif; }
+    * { box-sizing:border-box; }
+    html { background:#0d0d0f; }
+    body { margin:0; font-family:var(--sans); color:#fff; min-height:100vh; }
+    .bg { position:fixed; inset:0; z-index:-2; overflow:hidden; }
+    .mosaic { columns:6; column-gap:3px; transform:rotate(-6deg) scale(1.2); margin-top:-60px; }
+    .mosaic img { width:100%; margin-bottom:3px; display:block; break-inside:avoid; object-fit:cover; filter:grayscale(1); }
+    .shade { position:fixed; inset:0; z-index:-1; background:rgba(10,10,12,.86); }
+
+    main { max-width:580px; margin:0 auto; padding:40px 20px 60px; }
+    .toprow { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:8px; font:500 .7rem var(--sans); letter-spacing:.32em; text-transform:uppercase; color:rgba(255,255,255,.85); }
+    .brand svg { width:16px; height:16px; color:var(--gold); }
+    h1 { font:italic 500 2.4rem/1.1 var(--serif); margin:14px 0 6px; }
+    h2 { font:500 .75rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.7); margin:0 0 16px; }
+    .sub { color:rgba(255,255,255,.65); margin:0 0 26px; line-height:1.5; }
+    .rule { width:46px; height:1px; background:var(--gold); margin:0 0 18px; }
+    .card { background:rgba(255,255,255,.07); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+      border:1px solid rgba(255,255,255,.14); border-radius:22px; padding:22px; margin-bottom:18px; }
+    label { display:block; font-size:.9rem; font-weight:500; margin-bottom:18px; }
+    label small { display:block; font-weight:400; color:rgba(255,255,255,.55); margin-top:2px; font-size:.8rem; }
+    input { display:block; width:100%; margin-top:6px; padding:10px 0; font:400 1.05rem var(--sans); color:#fff; background:none;
+      border:0; border-bottom:1px solid rgba(255,255,255,.3); border-radius:0; outline:none; }
+    input:focus { border-color:var(--gold); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:52px; padding:0 24px; border:0; border-radius:999px;
+      font:600 .95rem var(--sans); cursor:pointer; background:#fff; color:#111; width:100%; text-decoration:none; }
+    .btn[disabled] { opacity:.5; cursor:wait; }
+    .btn.ghost { background:none; color:#fff; border:1px solid rgba(255,255,255,.3); width:auto; height:42px; padding:0 16px; font-weight:500; font-size:.88rem; white-space:nowrap; flex:none; }
+    .btn.ghost:hover { border-color:var(--gold); }
+    .msg { min-height:1.3em; margin:10px 0 0; font-size:.9rem; }
+    .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
+    .hidden { display:none !important; }
+    #qrCard { width:100%; border-radius:10px; display:block; background:#fff; min-height:200px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    .linkbox { display:flex; gap:10px; align-items:flex-end; margin-top:16px; }
+    .linkbox input { margin:0; font-size:.82rem; color:rgba(255,255,255,.8); }
+    .hint { color:rgba(255,255,255,.5); font-size:.8rem; margin:12px 0 0; }
+    .warnbox { border-color:rgba(212,180,131,.55); }
+    ul { list-style:none; padding:0; margin:0; }
+    li { padding:16px 0; border-top:1px solid rgba(255,255,255,.1); }
+    li:first-child { border-top:0; padding-top:0; }
+    li b { display:block; font:italic 500 1.35rem var(--serif); }
+    li .meta { color:rgba(255,255,255,.55); font-size:.8rem; margin:2px 0 10px; }
+    .tag { display:inline-block; font:600 .62rem var(--sans); letter-spacing:.1em; text-transform:uppercase; padding:3px 8px; border-radius:999px; margin-left:8px; vertical-align:middle; }
+    .tag.on { border:1px solid var(--ok); color:var(--ok); } .tag.off { border:1px solid var(--err); color:var(--err); }
+  </style>
+</head>
+<body data-needs-setup="<?= needsSetup ? '1' : '' ?>" data-app-url="<?= appUrl ?>">
+  <div class="bg" aria-hidden="true"><div class="mosaic" id="mosaic"></div></div>
+  <div class="shade" aria-hidden="true"></div>
+
+<main>
+  <div class="toprow">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Foto Festa</div>
+    <a class="btn ghost hidden" id="rootDriveBtn" target="_blank" rel="noopener">Pasta principal no Drive</a>
+  </div>
+  <h1>Painel de festas</h1>
+  <div class="rule"></div>
+  <p class="sub">Cadastre a festa e receba o QR Code dela. Cada festa tem a sua pasta no Drive, e cada QR Code envia fotos só para a festa dele.</p>
+
+  <section class="card hidden" id="setupCard">
+    <h2>Primeiro acesso · Criar senha</h2>
+    <label>Defina sua senha de administrador
+      <small>Mínimo de 6 caracteres. Você usará esta senha para criar festas.</small>
+      <input type="password" id="newSenha1" autocomplete="new-password">
+    </label>
+    <label>Confirme a senha
+      <input type="password" id="newSenha2" autocomplete="new-password">
+    </label>
+    <button class="btn" id="setupBtn">Salvar senha e preparar Google Drive</button>
+    <p class="msg" id="setupMsg"></p>
+  </section>
+
+  <section class="card" id="loginCard">
+    <h2>Entrar</h2>
+    <label>Senha de administrador
+      <input type="password" id="senha" autocomplete="current-password">
+    </label>
+    <button class="btn" id="loginBtn">Entrar</button>
+    <p class="msg" id="loginMsg"></p>
+  </section>
+
+  <div id="panel" class="hidden">
+    <section class="card warnbox hidden" id="urlWarnCard">
+      <h2>Configurar link público (/exec)</h2>
+      <label>Cole o URL público do App da Web (terminado em <code>/exec</code>)
+        <small>Isso garante que os QR Codes funcionem para qualquer convidado sem login.</small>
+        <input id="publicUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+      </label>
+      <button class="btn ghost" id="saveUrlBtn">Salvar link público</button>
+      <p class="msg" id="urlMsg"></p>
+    </section>
+
+    <section class="card">
+      <h2>Site dos convidados</h2>
+      <label>Endereço do site (sem o aviso do Google)
+        <small>Ex.: https://foto-festa.netlify.app · Os QR Codes passam a abrir este site, e os já impressos são redirecionados para ele. Deixe vazio para usar a página do Google.</small>
+        <input id="siteUrlInput" placeholder="https://…" inputmode="url">
+      </label>
+      <button class="btn ghost" id="saveSiteBtn">Salvar endereço do site</button>
+      <p class="msg" id="siteMsg"></p>
+    </section>
+
+    <section class="card">
+      <h2>Nova festa</h2>
+      <label>Nome da festa
+        <small>Ex.: 15 anos da Mariana · Casamento de Ana e Pedro</small>
+        <input id="evName" maxlength="80">
+      </label>
+      <label>Convite para a selfie
+        <small>Aparece para o convidado na entrada</small>
+        <input id="evSelfie" maxlength="120" value="<?= selfiePadrao ?>">
+      </label>
+      <button class="btn" id="createBtn">Criar festa e gerar QR Code</button>
+      <p class="msg" id="createMsg"></p>
+    </section>
+
+    <section class="card hidden" id="result">
+      <h2 id="resTitle">QR Code</h2>
+      <img id="qrCard" alt="Cartão com o QR Code da festa">
+      <div class="linkbox">
+        <input id="resLink" readonly aria-label="Link da festa">
+        <button class="btn ghost" id="copyBtn">Copiar link</button>
+      </div>
+      <div class="row">
+        <a class="btn ghost" id="dlBtn" target="_self" download="qrcode-festa.png">Baixar cartão</a>
+        <a class="btn ghost" id="folderBtn" target="_blank" rel="noopener">Abrir pasta no Drive</a>
+      </div>
+      <p class="hint">Dica: se estiver no iPhone/Safari, você também pode tocar e segurar na imagem acima e escolher "Salvar em Fotos".</p>
+    </section>
+
+    <section class="card">
+      <h2>Festas cadastradas</h2>
+      <ul id="events"><li class="meta">Carregando…</li></ul>
+    </section>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const needsSetup = document.body.dataset.needsSetup === '1';
+  let senha = sessionStorage.getItem('ff_admin') || '';
+  let currentBlobUrl = null;
+
+  // Fotos do Unsplash (licença gratuita), em cinza.
+  const PHOTOS = [
+    '1520854221256-17451cc331bf','1640827013600-1f5411ec366b','1510154221590-ff63e90a136f','1532712938310-34cb3982ef74',
+    '1763959949905-efd5c86d6b27','1604917621956-10dfa7cce2e7','1583939003579-730e3918a45a','1770135005669-0094609c733e',
+    '1714611302520-5afa2c3e26df','1470116945706-e6bf5d5a53ca','1519741497674-611481863552','1577998474517-7eeeed4e448a',
+    '1776013836730-a532b0796974','1773243086679-20c427d28092','1591604466107-ec97de577aff','1606800052052-a08af7148866',
+    '1606216794079-73f85bbd57d5','1517263904808-5dc91e3e7044','1465495976277-4387d4b0b4c6'
+  ];
+  const photoUrl = (id, w, h) => 'https://images.unsplash.com/photo-' + id + '?w=' + w + '&h=' + h + '&q=60&auto=format&fit=crop&sat=-100';
+  (function () {
+    const heights = [150, 110, 180, 130, 160, 120];
+    for (let i = 0; i < 48; i++) {
+      const img = new Image(); img.alt = '';
+      const h = heights[i % 6]; img.style.height = h + 'px';
+      img.src = photoUrl(PHOTOS[(i * 5) % PHOTOS.length], 300, h * 2);
+      $('mosaic').appendChild(img);
+    }
+  })();
+
+  const run = (fn, ...args) => new Promise((res, rej) =>
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  function msg(el, text, cls) { el.textContent = text; el.className = 'msg ' + (cls || ''); }
+
+  function applyAdminData(data) {
+    $('setupCard').classList.add('hidden');
+    $('loginCard').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+    if (data.rootFolderUrl) {
+      $('rootDriveBtn').href = data.rootFolderUrl;
+      $('rootDriveBtn').classList.remove('hidden');
+    }
+    if (!data.appUrl || /\/dev$/.test(data.appUrl)) {
+      $('urlWarnCard').classList.remove('hidden');
+      $('publicUrlInput').value = data.appUrl || '';
+    } else {
+      $('urlWarnCard').classList.add('hidden');
+    }
+    $('siteUrlInput').value = data.siteUrl || '';
+    renderList(data.events || []);
+  }
+
+  $('saveSiteBtn').onclick = async () => {
+    $('saveSiteBtn').disabled = true;
+    msg($('siteMsg'), 'Salvando…');
+    try {
+      const res = await run('setSiteUrl', senha, $('siteUrlInput').value);
+      $('siteUrlInput').value = res.siteUrl || '';
+      msg($('siteMsg'), res.siteUrl ? 'Salvo. Os QR Codes agora abrem o site.' : 'Voltando a usar a página do Google.', 'ok');
+      renderList(res.events || []);
+    } catch (e) {
+      msg($('siteMsg'), e.message || 'Endereço inválido', 'err');
+    } finally {
+      $('saveSiteBtn').disabled = false;
+    }
+  };
+
+  if (needsSetup) {
+    $('loginCard').classList.add('hidden');
+    $('setupCard').classList.remove('hidden');
+    $('newSenha1').focus();
+  }
+
+  $('setupBtn').onclick = async () => {
+    const s1 = $('newSenha1').value;
+    const s2 = $('newSenha2').value;
+    if (s1.length < 6) { msg($('setupMsg'), 'A senha deve ter pelo menos 6 caracteres.', 'err'); $('newSenha1').focus(); return; }
+    if (s1 !== s2) { msg($('setupMsg'), 'As senhas não coincidem.', 'err'); $('newSenha2').focus(); return; }
+    $('setupBtn').disabled = true;
+    msg($('setupMsg'), 'Criando pasta "Foto Festa" no Drive…');
+    try {
+      const data = await run('setupPassword', s1, '');
+      senha = s1;
+      sessionStorage.setItem('ff_admin', senha);
+      applyAdminData(data);
+      $('evName').focus();
+    } catch (e) {
+      msg($('setupMsg'), e.message || 'Erro ao configurar senha.', 'err');
+    } finally {
+      $('setupBtn').disabled = false;
+    }
+  };
+  $('newSenha2').addEventListener('keydown', e => { if (e.key === 'Enter') $('setupBtn').click(); });
+
+  async function login() {
+    senha = $('senha').value || senha;
+    if (!senha) return;
+    $('loginBtn').disabled = true;
+    msg($('loginMsg'), 'Entrando…');
+    try {
+      const data = await run('getAdminData', senha, '');
+      sessionStorage.setItem('ff_admin', senha);
+      applyAdminData(data);
+      $('evName').focus();
+    } catch (e) {
+      sessionStorage.removeItem('ff_admin');
+      msg($('loginMsg'), e.message || 'Erro', 'err');
+    } finally {
+      $('loginBtn').disabled = false;
+    }
+  }
+  $('loginBtn').onclick = login;
+  $('senha').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  if (!needsSetup && senha) login();
+
+  $('saveUrlBtn').onclick = async () => {
+    $('saveUrlBtn').disabled = true;
+    msg($('urlMsg'), 'Salvando…');
+    try {
+      const res = await run('setPublicAppUrl', senha, $('publicUrlInput').value);
+      $('urlWarnCard').classList.add('hidden');
+      renderList(res.events || []);
+    } catch (e) {
+      msg($('urlMsg'), e.message || 'URL inválido', 'err');
+    } finally {
+      $('saveUrlBtn').disabled = false;
+    }
+  };
+
+  $('createBtn').onclick = async () => {
+    const name = $('evName').value.trim();
+    if (name.length < 3) { msg($('createMsg'), 'Escreva o nome da festa.', 'err'); $('evName').focus(); return; }
+    $('createBtn').disabled = true;
+    msg($('createMsg'), 'Criando a pasta no Drive…');
+    try {
+      const ev = await run('createEvent', senha, name, $('evSelfie').value);
+      msg($('createMsg'), 'Festa criada.', 'ok');
+      $('evName').value = '';
+      showResult(ev);
+      renderList(await run('listEvents', senha));
+    } catch (e) {
+      msg($('createMsg'), e.message || 'Erro', 'err');
+    } finally {
+      $('createBtn').disabled = false;
+    }
+  };
+
+  async function showResult(ev) {
+    $('result').classList.remove('hidden');
+    $('resTitle').textContent = 'QR Code · ' + ev.name;
+    $('resLink').value = ev.link;
+    $('folderBtn').href = ev.folderUrl;
+    $('qrCard').removeAttribute('src');
+    $('result').scrollIntoView({ behavior: 'smooth' });
+    const card = await drawCard(ev.name, ev.link);
+    $('qrCard').src = card.dataUrl;
+    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = card.blobUrl;
+    $('dlBtn').href = card.blobUrl || card.dataUrl;
+    $('dlBtn').download = 'QR - ' + ev.name.replace(/[\\/:*?"<>|]/g, '') + '.png';
+  }
+
+  $('copyBtn').onclick = async () => {
+    const input = $('resLink');
+    try { await navigator.clipboard.writeText(input.value); }
+    catch (_) { input.select(); document.execCommand('copy'); }
+    $('copyBtn').textContent = 'Copiado ✓';
+    setTimeout(() => $('copyBtn').textContent = 'Copiar link', 1800);
+  };
+
+  function renderList(list) {
+    const ul = $('events');
+    ul.innerHTML = '';
+    if (!list.length) { ul.innerHTML = '<li class="meta">Nenhuma festa ainda.</li>'; return; }
+    for (const ev of list) {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = ev.name;
+      const tag = document.createElement('span');
+      tag.className = 'tag ' + (ev.active ? 'on' : 'off');
+      tag.textContent = ev.active ? 'Recebendo fotos' : 'Encerrada';
+      b.appendChild(tag);
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = 'Criada em ' + new Date(ev.created).toLocaleDateString('pt-BR');
+      const row = document.createElement('div');
+      row.className = 'row'; row.style.marginTop = '0';
+      const folder = document.createElement('a');
+      folder.className = 'btn ghost'; folder.textContent = 'Pasta'; folder.href = ev.folderUrl; folder.target = '_blank'; folder.rel = 'noopener';
+      const toggle = button(ev.active ? 'Encerrar envios' : 'Reabrir envios', async () => {
+        toggle.disabled = true;
+        try { await run('setEventActive', senha, ev.id, !ev.active); renderList(await run('listEvents', senha)); }
+        catch (e) { alert(e.message); toggle.disabled = false; }
+      });
+      row.append(button('QR Code', () => showResult(ev)), folder, toggle);
+      li.append(b, meta, row);
+      ul.appendChild(li);
+    }
+  }
+
+  function button(text, onclick) {
+    const b = document.createElement('button');
+    b.className = 'btn ghost'; b.textContent = text; b.onclick = onclick;
+    return b;
+  }
+
+  // ---------- Cartão para imprimir ----------
+  function loadImg(src) {
+    return new Promise(res => {
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.onload = () => res(i);
+      i.onerror = () => res(null);
+      i.src = src;
+    });
+  }
+
+  async function drawCard(name, link) {
+    const W = 1200, H = 1700, TOP = 620;
+    try { await Promise.all([document.fonts.load('italic 500 90px "Cormorant Garamond"'), document.fonts.load('500 30px Inter')]); } catch (_) {}
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+
+    // faixa de mosaico no topo
+    const colW = W / 5, heights = [260, 200, 300, 230, 280];
+    const jobs = [];
+    for (let col = 0; col < 5; col++) {
+      let y = -(col % 2) * 90;
+      for (let k = 0; y < TOP; k++) {
+        const h = heights[(col + k) % 5];
+        jobs.push({ x: col * colW, y, w: colW - 6, h: h - 6, id: PHOTOS[(col * 4 + k * 3) % PHOTOS.length] });
+        y += h;
+      }
+    }
+    const imgs = await Promise.all(jobs.map(j => loadImg(photoUrl(j.id, Math.round(j.w), Math.round(j.h)))));
+    g.save();
+    g.beginPath(); g.rect(0, 0, W, TOP); g.clip();
+    g.fillStyle = '#1a1a1d'; g.fillRect(0, 0, W, TOP);
+    jobs.forEach((j, i) => { if (imgs[i]) g.drawImage(imgs[i], j.x + 3, j.y + 3, j.w, j.h); });
+    const fade = g.createLinearGradient(0, TOP - 360, 0, TOP);
+    fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = fade; g.fillRect(0, 0, W, TOP);
+    g.restore();
+
+    g.textAlign = 'center';
+    g.fillStyle = '#8a7350';
+    g.font = '500 28px Inter, sans-serif';
+    spaced(g, 'FOTO FESTA', W / 2, TOP - 40, 12);
+    g.fillStyle = '#16161a';
+    fitText(g, name, W / 2, TOP + 70, W - 160, 96);
+    g.fillStyle = '#d4b483'; g.fillRect(W / 2 - 40, TOP + 110, 80, 2);
+
+    // QR Code
+    const size = 560, px = (W - size) / 2, py = TOP + 160;
+    g.strokeStyle = '#d9d9de'; g.lineWidth = 2; g.strokeRect(px - 36, py - 36, size + 72, size + 72);
+    const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+    const n = qr.getModuleCount(), cell = size / n;
+    g.fillStyle = '#16161a';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++)
+      if (qr.isDark(r, col)) g.fillRect(px + col * cell, py + r * cell, Math.ceil(cell), Math.ceil(cell));
+
+    g.fillStyle = '#16161a';
+    g.font = '500 40px Inter, sans-serif';
+    g.fillText('Aponte a câmera do seu celular', W / 2, py + size + 120);
+    g.fillStyle = '#6b6b73';
+    g.font = '400 32px Inter, sans-serif';
+    g.fillText('Tire sua selfie de entrada e registre os melhores momentos.', W / 2, py + size + 172);
+    g.fillText('Suas fotos vão direto para o álbum da festa.', W / 2, py + size + 216);
+
+    const dataUrl = c.toDataURL('image/png');
+    const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+    c.width = c.height = 0;
+    return { dataUrl, blobUrl: blob ? URL.createObjectURL(blob) : null };
+  }
+
+  function spaced(g, text, x, y, gap) {
+    const w = [...text].reduce((s, ch) => s + g.measureText(ch).width + gap, -gap);
+    let cx = x - w / 2;
+    g.textAlign = 'left';
+    for (const ch of text) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + gap; }
+    g.textAlign = 'center';
+  }
+
+  function fitText(g, text, x, y, maxW, size) {
+    do { g.font = 'italic 500 ' + size + 'px "Cormorant Garamond", Georgia, serif'; size -= 4; } while (g.measureText(text).width > maxW && size > 36);
+    g.fillText(text, x, y);
+  }
+</script>
+</body>
+</html>

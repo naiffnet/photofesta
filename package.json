@@ -1,0 +1,15 @@
+{
+  "name": "foto-festa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Foto Festa - Álbum colaborativo de festas no Google Drive via Apps Script",
+  "scripts": {
+    "login": "clasp login",
+    "push": "clasp push --force",
+    "deploy": "clasp push --force && clasp deploy -i AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA --description \"Producao\"",
+    "open": "clasp open-script"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.5.0"
+  }
+}

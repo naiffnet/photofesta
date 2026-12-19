@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto Festa – opções de fundo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#d4b483; --serif:"Cormorant Garamond", Georgia, serif; --sans:"Inter", system-ui, sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e9e9eb; font-family:var(--sans); color:#1a1a1d; }
+  .intro { text-align:center; padding:28px 16px 8px; }
+  .intro h1 { font:600 2rem var(--serif); margin:0 0 6px; }
+  .intro p { margin:0; color:#666; }
+  .row { display:flex; flex-wrap:wrap; justify-content:center; gap:36px; padding:28px 16px 60px; }
+  figure { margin:0; text-align:center; }
+  figcaption { margin-top:14px; font:600 1.05rem var(--sans); }
+  figcaption small { display:block; font-weight:400; color:#666; margin-top:2px; }
+
+  /* Celular */
+  .phone { width:360px; height:740px; border-radius:42px; padding:10px; background:#111; box-shadow:0 30px 60px rgba(0,0,0,.25); }
+  .screen { position:relative; width:100%; height:100%; border-radius:33px; overflow:hidden; background:#0d0d0f; isolation:isolate; }
+  .bg { position:absolute; inset:0; z-index:-2; overflow:hidden; }
+  .bg img { filter:grayscale(1) contrast(1.05); display:block; }
+  .shade { position:absolute; inset:0; z-index:-1;
+    background:linear-gradient(180deg,rgba(10,10,12,.35) 0%,rgba(10,10,12,.55) 38%,rgba(10,10,12,.88) 100%); }
+
+  /* A — Mural: fotos impressas espalhadas e sobrepostas */
+  .mural img { position:absolute; object-fit:cover; border:6px solid #f4f4f4; border-bottom-width:20px;
+    box-shadow:0 8px 18px rgba(0,0,0,.45); }
+
+  /* B — Mosaico: fotos encostadas umas nas outras */
+  .mosaic { columns:3; column-gap:3px; transform:rotate(-6deg) scale(1.25); transform-origin:center; }
+  .mosaic img { width:100%; margin-bottom:3px; object-fit:cover; break-inside:avoid; }
+
+  /* C — Filme: tiras de negativo cruzadas */
+  .film { transform:rotate(-14deg) scale(1.35); display:flex; gap:16px; justify-content:center; margin-top:-40px; }
+  .strip { width:132px; background:#050505; padding:0 14px; position:relative; flex:none;
+    background-image:
+      radial-gradient(circle,transparent 0 0,transparent 0),
+      repeating-linear-gradient(180deg,#e8e8e8 0 7px,transparent 7px 16px),
+      repeating-linear-gradient(180deg,#e8e8e8 0 7px,transparent 7px 16px);
+    background-size:auto, 5px 100%, 5px 100%;
+    background-position:0 0, 4px 0, calc(100% - 4px) 0;
+    background-repeat:no-repeat; }
+  .strip img { width:100%; height:120px; object-fit:cover; margin:8px 0; border-radius:2px; }
+  .strip:nth-child(2) { margin-top:-70px; }
+  .strip:nth-child(3) { margin-top:-25px; }
+
+  /* Frente: igual nas três opções */
+  .ui { position:absolute; inset:0; display:flex; flex-direction:column; padding:46px 26px 30px; color:#fff; text-align:left; }
+  .brand { display:flex; align-items:center; justify-content:center; gap:8px; font:500 .7rem var(--sans); letter-spacing:.32em; text-transform:uppercase; color:rgba(255,255,255,.85); }
+  .brand svg { width:16px; height:16px; color:var(--gold); }
+  .event { font:italic 500 2.6rem/1.02 var(--serif); text-align:center; margin:18px 0 10px; text-shadow:0 2px 20px rgba(0,0,0,.5); }
+  .rule { width:46px; height:1px; background:var(--gold); margin:0 auto 18px; }
+  .tag { text-align:center; font:400 .9rem/1.5 var(--sans); color:rgba(255,255,255,.8); margin:0 0 auto; }
+  .card { background:rgba(255,255,255,.08); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.16); border-radius:22px; padding:20px 18px 18px; }
+  .card label { display:block; font:500 .72rem var(--sans); letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.7); }
+  .card .input { margin:8px 0 18px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.35); font:400 1.05rem var(--sans); color:rgba(255,255,255,.45); }
+  .selfie { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  .ring { width:64px; height:64px; border-radius:50%; border:1.5px solid var(--gold); display:grid; place-items:center; flex:none; color:var(--gold); }
+  .ring svg { width:28px; height:28px; }
+  .selfie b { display:block; font:500 .98rem var(--sans); }
+  .selfie span { font-size:.82rem; color:rgba(255,255,255,.65); }
+  .cta { display:flex; align-items:center; justify-content:center; gap:10px; height:54px; border-radius:999px; background:#fff; color:#111; font:600 .95rem var(--sans); letter-spacing:.02em; }
+  .cta svg { width:18px; height:18px; }
+</style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Foto Festa — opções de fundo</h1>
+    <p>Fotos em escala de cinza, sobrepostas. A frente é a mesma nas três: só muda o fundo.</p>
+  </div>
+
+  <div class="row">
+    <figure><div class="phone"><div class="screen" data-style="mural"></div></div>
+      <figcaption>A · Mural<small>Fotos impressas espalhadas, como sobre uma mesa</small></figcaption></figure>
+    <figure><div class="phone"><div class="screen" data-style="mosaic"></div></div>
+      <figcaption>B · Mosaico<small>Fotos encostadas, formando uma parede</small></figcaption></figure>
+    <figure><div class="phone"><div class="screen" data-style="film"></div></div>
+      <figcaption>C · Filme<small>Tiras de negativo cruzando a tela</small></figcaption></figure>
+  </div>
+
+<template id="front">
+  <div class="shade"></div>
+  <div class="ui">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Foto Festa</div>
+    <div class="event">15 anos<br>da Mariana</div>
+    <div class="rule"></div>
+    <p class="tag">Faça parte do álbum desta noite.<br>Suas fotos vão direto para a família.</p>
+    <div class="card">
+      <label>Seu nome</label>
+      <div class="input">Como você se chama?</div>
+      <div class="selfie">
+        <div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/></svg></div>
+        <div><b>Selfie de entrada</b><span>Tire uma foto com a Mariana</span></div>
+      </div>
+      <div class="cta">Começar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    </div>
+  </div>
+</template>
+
+<script>
+  // Fotos do Unsplash (licença gratuita). sat=-100 já entrega em cinza.
+  const IDS = [
+    '1520854221256-17451cc331bf','1640827013600-1f5411ec366b','1510154221590-ff63e90a136f','1532712938310-34cb3982ef74',
+    '1763959949905-efd5c86d6b27','1604917621956-10dfa7cce2e7','1583939003579-730e3918a45a','1770135005669-0094609c733e',
+    '1714611302520-5afa2c3e26df','1470116945706-e6bf5d5a53ca','1519741497674-611481863552','1577998474517-7eeeed4e448a',
+    '1776013836730-a532b0796974','1773243086679-20c427d28092','1591604466107-ec97de577aff','1606800052052-a08af7148866',
+    '1606216794079-73f85bbd57d5','1517263904808-5dc91e3e7044','1465495976277-4387d4b0b4c6'
+  ];
+  const url = (id, w, h) => `https://images.unsplash.com/photo-${id}?w=${w}${h ? '&h=' + h : ''}&q=60&auto=format&fit=crop&sat=-100`;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const img = (id, w, h) => { const i = new Image(); i.src = url(id, w * 2, h ? h * 2 : 0); i.alt = ''; i.loading = 'lazy'; return i; };
+
+  const builders = {
+    mural(bg) {
+      bg.className = 'bg mural';
+      const cols = 3, rows = 6, W = 340, H = 720;
+      let k = 0;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const w = 120 + rnd() * 40, h = w * (1.05 + rnd() * .3);
+        const el = img(IDS[k++ % IDS.length], Math.round(w), Math.round(h));
+        el.style.width = w + 'px'; el.style.height = h + 'px';
+        el.style.left = (c * (W / cols) - 30 + rnd() * 40) + 'px';
+        el.style.top = (r * (H / rows) - 50 + rnd() * 30) + 'px';
+        el.style.transform = `rotate(${(rnd() * 24 - 12).toFixed(1)}deg)`;
+        bg.appendChild(el);
+      }
+    },
+    mosaic(bg) {
+      bg.className = 'bg';
+      const wrap = document.createElement('div');
+      wrap.className = 'mosaic';
+      const heights = [150, 110, 180, 130, 160, 120];
+      for (let i = 0; i < 24; i++) {
+        const h = heights[i % heights.length];
+        const el = img(IDS[(i * 5) % IDS.length], 140, h);
+        el.style.height = h + 'px';
+        wrap.appendChild(el);
+      }
+      bg.appendChild(wrap);
+    },
+    film(bg) {
+      bg.className = 'bg';
+      const wrap = document.createElement('div');
+      wrap.className = 'film';
+      for (let s = 0; s < 4; s++) {
+        const strip = document.createElement('div');
+        strip.className = 'strip';
+        for (let i = 0; i < 7; i++) strip.appendChild(img(IDS[(s * 7 + i * 3) % IDS.length], 104, 120));
+        wrap.appendChild(strip);
+      }
+      bg.appendChild(wrap);
+    },
+  };
+
+  for (const screen of document.querySelectorAll('.screen')) {
+    const bg = document.createElement('div');
+    builders[screen.dataset.style](bg);
+    screen.appendChild(bg);
+    screen.appendChild(document.getElementById('front').content.cloneNode(true));
+  }
+</script>
+</body>
+</html>
