@@ -54,7 +54,7 @@ Páginas abertas em `script.google.com` mostram a faixa "Este aplicativo foi cri
 
 O Apps Script continua recebendo as fotos e salvando no Drive.
 
-- No painel (`?admin=1`), em **Site dos convidados**, fica salvo `https://naiffnet.github.io/photofesta/`. Assim os QR Codes novos apontam para o site, e os já impressos são redirecionados para ele.
+- Esse endereço já vem fixo no `Code.gs` (`DEFAULT_SITE_URL`): os QR Codes novos apontam para o site, e os já impressos são redirecionados para ele. Ao comprar um domínio, troque em **Configurações**, no fim do painel.
 - Para atualizar o site: edite `docs/index.html` e faça `git push`. Em 1–2 minutos o GitHub publica sozinho.
 - Se um dia mudar o link `/exec` do Apps Script, troque a linha `const API = …` em `docs/index.html`.
 

@@ -18,6 +18,9 @@ const ADMIN_SENHA = '';
 
 const ROOT_FOLDER_NAME = 'Foto Festa';
 const DEFAULT_APP_URL = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA/exec';
+// Site dos convidados (GitHub Pages). Usado sempre, a menos que outro endereço seja salvo no painel
+// (Configurações). Ao comprar um domínio, basta trocar aqui ou salvar o novo endereço no painel.
+const DEFAULT_SITE_URL = 'https://naiffnet.github.io/photofesta/';
 const SELFIE_PADRAO = 'Para sabermos quem tirou as fotos.';
 const MAX_BYTES = 25 * 1024 * 1024;
 
@@ -235,7 +238,9 @@ function setSiteUrl(senha, url) {
   const clean = String(url || '').trim().split(/[?#]/)[0].replace(/\/index\.html$/, '').replace(/\/+$/, '');
   const props = PropertiesService.getScriptProperties();
   if (!clean) {
-    props.deleteProperty('site_url');
+    props.deleteProperty('site_url'); // volta ao DEFAULT_SITE_URL
+  } else if (clean === 'none') {
+    props.setProperty('site_url', 'none'); // usa a página do próprio Google
   } else {
     if (!/^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/[A-Za-z0-9._~\/-]*)?$/.test(clean)) {
       throw new Error('Informe o endereço do site começando com https://');
@@ -332,7 +337,9 @@ function getAppUrl_() {
 }
 
 function getSiteUrl_() {
-  return PropertiesService.getScriptProperties().getProperty('site_url') || '';
+  const saved = PropertiesService.getScriptProperties().getProperty('site_url');
+  if (saved === 'none') return '';
+  return saved || DEFAULT_SITE_URL;
 }
 
 function eventLink_(base, id) {

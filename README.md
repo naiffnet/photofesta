@@ -8,10 +8,9 @@
 ## Criando uma festa
 
 1. Abra o **painel** (link acima). No primeiro acesso, crie a senha de administrador. Depois disso, é só entrar com ela.
-2. Uma única vez, em **Site dos convidados**, salve `https://naiffnet.github.io/photofesta/`.
-3. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*) e, se quiser, mude a frase da selfie. Em seguida, clique em **Criar festa e gerar QR Code**.
-4. **Baixe o cartão** com o QR Code para imprimir ou **copie o link** para mandar por WhatsApp.
-5. No fim da festa, clique em **Encerrar envios**. Dá para reabrir quando quiser.
+2. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*) e, se quiser, mude a frase da selfie. Em seguida, clique em **Criar festa e gerar QR Code**.
+3. **Baixe o cartão** com o QR Code para imprimir ou **copie o link** para mandar por WhatsApp.
+4. No fim da festa, clique em **Encerrar envios**. Dá para reabrir quando quiser.
 
 ---
 
@@ -96,9 +95,9 @@ npx clasp login
 1. **Crie o projeto Apps Script** com `npx clasp create --type webapp --title "Foto Festa" --rootDir .`. O comando gera o `.clasp.json`, que não vai para o Git.
 2. **Envie o código** com `npx clasp push --force`.
 3. **Implante como App da Web**: em script.google.com, vá em **Implantar → Nova implantação → App da Web**, com *Executar como: Eu* e *Quem pode acessar: Qualquer pessoa*. Copie o URL que termina em `/exec`.
-4. **Aponte o site para o seu Apps Script**: em `docs/index.html`, troque a linha `const API = '…/exec'` pelo seu URL.
+4. **Aponte o site para o seu Apps Script**: em `docs/index.html` e `docs/admin/index.html`, troque o URL `…/exec` pelo seu. Em `Code.gs`, troque `DEFAULT_SITE_URL` pelo endereço do seu site.
 5. **Ative o GitHub Pages** no seu fork: em **Settings → Pages**, escolha *Deploy from a branch*, ramo `main` e pasta `/docs`.
-6. **Abra o painel** (`…/exec?admin=1`) e crie a senha. Em **Site dos convidados**, cole `https://SEU-USUARIO.github.io/photofesta/`.
+6. **Abra o painel** (`…/exec?admin=1`) e crie a senha.
 7. Crie a primeira festa e baixe o cartão com o QR Code.
 
 ## Atualizando

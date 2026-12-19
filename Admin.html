@@ -44,6 +44,10 @@
     .linkbox input { margin:0; font-size:.82rem; color:rgba(255,255,255,.8); }
     .hint { color:rgba(255,255,255,.5); font-size:.8rem; margin:12px 0 0; }
     .warnbox { border-color:rgba(212,180,131,.55); }
+    details.card summary { cursor:pointer; list-style:none; font:500 .75rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.55); }
+    details.card summary::-webkit-details-marker { display:none; }
+    details.card summary::before { content:"⚙ "; }
+    details.card[open] summary { margin-bottom:16px; }
     ul { list-style:none; padding:0; margin:0; }
     li { padding:16px 0; border-top:1px solid rgba(255,255,255,.1); }
     li:first-child { border-top:0; padding-top:0; }
@@ -100,16 +104,6 @@
     </section>
 
     <section class="card">
-      <h2>Site dos convidados</h2>
-      <label>Endereço do site (sem o aviso do Google)
-        <small>Ex.: https://foto-festa.netlify.app · Os QR Codes passam a abrir este site, e os já impressos são redirecionados para ele. Deixe vazio para usar a página do Google.</small>
-        <input id="siteUrlInput" placeholder="https://…" inputmode="url">
-      </label>
-      <button class="btn ghost" id="saveSiteBtn">Salvar endereço do site</button>
-      <p class="msg" id="siteMsg"></p>
-    </section>
-
-    <section class="card">
       <h2>Nova festa</h2>
       <label>Nome da festa
         <small>Ex.: 15 anos da Mariana · Casamento de Ana e Pedro</small>
@@ -141,6 +135,16 @@
       <h2>Festas cadastradas</h2>
       <ul id="events"><li class="meta">Carregando…</li></ul>
     </section>
+
+    <details class="card">
+      <summary>Configurações</summary>
+      <label>Endereço do site dos convidados
+        <small>Já vem configurado. Só troque se comprar um domínio próprio. Os QR Codes já impressos são redirecionados para o novo endereço. Deixe vazio para voltar ao padrão.</small>
+        <input id="siteUrlInput" placeholder="https://naiffnet.github.io/photofesta/" inputmode="url">
+      </label>
+      <button class="btn ghost" id="saveSiteBtn">Salvar endereço</button>
+      <p class="msg" id="siteMsg"></p>
+    </details>
   </div>
 </main>
 
@@ -197,7 +201,7 @@
     try {
       const res = await run('setSiteUrl', senha, $('siteUrlInput').value);
       $('siteUrlInput').value = res.siteUrl || '';
-      msg($('siteMsg'), res.siteUrl ? 'Salvo. Os QR Codes agora abrem o site.' : 'Voltando a usar a página do Google.', 'ok');
+      msg($('siteMsg'), res.siteUrl ? 'Salvo. Os QR Codes abrem ' + res.siteUrl : 'Os QR Codes abrem a página do Google.', 'ok');
       renderList(res.events || []);
     } catch (e) {
       msg($('siteMsg'), e.message || 'Endereço inválido', 'err');
