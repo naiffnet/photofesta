@@ -104,12 +104,6 @@
     .print.err figcaption::before { background:#c0392b; }
     @keyframes blink { 50% { opacity:.2; } }
     /* Indicar a melhor foto */
-    .best { position:absolute; top:10px; right:10px; width:38px; height:38px; border-radius:50%; border:0; cursor:pointer;
-      display:grid; place-items:center; background:rgba(0,0,0,.55); color:#fff; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-    .best svg { width:20px; height:20px; }
-    .best.on { background:var(--gold); color:#111; }
-    .best.on svg { fill:currentColor; }
-    .best[disabled] { opacity:.6; }
     .votebox { padding:16px 18px; margin-bottom:22px; }
     .votebox b { display:block; font:500 .95rem var(--sans); margin-bottom:4px; }
     .votebox span { display:block; font-size:.84rem; line-height:1.45; color:rgba(255,255,255,.7); }
@@ -132,7 +126,11 @@
     .pk img { width:100%; height:100%; object-fit:cover; display:block; }
     .pk.on { outline:3px solid var(--gold); outline-offset:-3px; }
     .pk.on::after { content:"★"; position:absolute; top:6px; right:6px; width:26px; height:26px; border-radius:50%; background:var(--gold); color:#111; display:grid; place-items:center; font-size:.9rem; }
-    .pk.busy { opacity:.5; }
+    .pk.busy, .print.busy { opacity:.5; }
+    .wall.picking .print.ok { cursor:pointer; outline:2px dashed rgba(212,180,131,.7); outline-offset:2px; }
+    .wall.picking .print.ok::after { content:"☆ Toque para escolher"; position:absolute; top:10px; left:10px; right:10px; padding:5px 8px; border-radius:99px; background:rgba(0,0,0,.6); color:#fff; font:500 .66rem var(--sans); text-align:center; }
+    .print.best { outline:3px solid var(--gold) !important; outline-offset:2px; }
+    .print.best::after, .wall.picking .print.best::after { content:"★ Sua foto na votação"; position:absolute; top:10px; left:10px; right:10px; padding:5px 8px; border-radius:99px; background:var(--gold); color:#111; font:600 .66rem var(--sans); text-align:center; }
     .empty { grid-column:1/-1; text-align:center; color:rgba(255,255,255,.55); font-size:.9rem; padding:30px 10px; border:1px dashed rgba(255,255,255,.2); border-radius:16px; }
 
     /* Ícones no alcance do polegar */
@@ -776,8 +774,9 @@
 
   function addMine(id, img) {
     if (!id || mine.some(m => m.id === id)) return;
-    mine.push({ id, img });
+    mine.push({ id, img, node: img && img.closest('figure') });
     renderPick();
+    paintWall();
   }
 
   let mineLoaded = false;
@@ -804,7 +803,7 @@
         node.append(img, cap);
         $('wall').appendChild(node);
         if (lazy) lazy.observe(img); else thumb(p.id).then(u => { img.src = u; }).catch(() => {});
-        mine.push({ id: p.id, img });
+        mine.push({ id: p.id, img, node });
       }
       // Se o celular perdeu a contagem, usa o que está no álbum.
       if (res.photos.length > sent) { sent = res.photos.length; store.set('sent', sent); renderScore(false); }
@@ -878,8 +877,22 @@
       const wait = Date.parse(v.end) - Date.now();
       if (wait < 864e5) voteTick = setTimeout(renderVote, Math.max(500, wait + 300));
     }
+    paintWall();
     lastPhase = phase;
   }
+
+  // Na contagem, tocar numa foto já enviada (em "Suas fotos") também escolhe ela para a votação.
+  function paintWall() {
+    const phase = votePhase(), best = store.get('best');
+    $('wall').classList.toggle('picking', phase === 'nominating');
+    for (const m of mine) if (m.node) m.node.classList.toggle('best', m.id === best && phase !== 'off');
+  }
+  $('wall').addEventListener('click', e => {
+    if (votePhase() !== 'nominating') return;
+    const fig = e.target.closest('figure');
+    const m = fig && mine.find(x => x.node === fig);
+    if (m) nominate(m.id, fig);
+  });
 
   // O organizador pode começar a qualquer momento: confere a festa de tempos em tempos.
   async function refreshVoting() {
@@ -933,6 +946,7 @@
     try {
       await callServer({ action: 'nominate', event: EVENT, folderId: store.get('folder') || '', fileId });
       store.set('best', fileId);
+      btn.classList.remove('busy');
       renderPick();
       renderVote();
       toast('Foto escolhida para a votação ⭐');
