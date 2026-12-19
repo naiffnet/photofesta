@@ -8,26 +8,38 @@
 ## Criando uma festa
 
 1. Abra o **painel** (link acima). No primeiro acesso, crie a senha de administrador. Depois disso, é só entrar com ela.
-2. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*) e, se quiser:
-   - mude a frase da selfie;
-   - defina o **horário de envio** (começa / termina) — fora dele o site não aceita fotos;
-   - monte a **trilha de desafios** (ou toque em *Usar sugestões*);
-   - ajuste as **recompensas**: liberadas com N fotos ou N desafios, com um prêmio opcional (ex.: *"Mostre esta tela no bar e ganhe um drink"*).
-3. Clique em **Criar festa e gerar QR Code**. **Baixe o cartão** para imprimir ou **copie o link** para mandar por WhatsApp.
-4. Para mudar algo depois, clique em **Editar** na lista. A mudança aparece na hora para os convidados.
-5. No fim da festa, clique em **Encerrar envios** (dá para reabrir) ou em **Excluir** — a pasta vai para a lixeira do Drive e pode ser recuperada por 30 dias.
+2. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*).
+3. Escolha o que vai valer nesta festa usando as chaves **Ligado / Desligado** (veja a tabela abaixo) e preencha o que estiver ligado.
+4. Clique em **Criar festa e gerar QR Code**. **Baixe o cartão** para imprimir ou **copie o link** para mandar por WhatsApp.
+5. Para mudar algo depois, inclusive ligar ou desligar um recurso no meio da festa, clique em **Editar** na lista. A mudança aparece na hora para os convidados.
+6. No fim da festa, clique em **Encerrar envios** (dá para reabrir) ou em **Excluir**. Ao excluir, a pasta vai para a lixeira do Drive e pode ser recuperada por 30 dias.
+
+### Recursos que você liga e desliga por festa
+
+| Recurso | Ligado | Desligado | Numa festa nova |
+|---|---|---|---|
+| **Selfie de entrada** | O convidado tira uma selfie que identifica quem fotografou. Você escolhe a frase do convite. | O convidado só digita o nome e já começa a fotografar. | Ligado |
+| **Horário de envio** | O site só aceita fotos entre o **começo** e o **fim**. Dá para preencher só um dos dois. | As fotos são aceitas enquanto a festa estiver aberta. | Desligado |
+| **Trilha de desafios** | Aparece uma lista numerada de momentos para fotografar. Você digita os desafios ou toca em *Usar sugestões*. | A trilha não aparece para o convidado. | Desligado |
+| **Recompensas** | São liberadas com N fotos ou N desafios e podem ter um prêmio opcional (ex.: *"Mostre esta tela no bar e ganhe um drink"*). | O convidado vê só o contador de fotos. | Ligado, com 3 recompensas prontas |
+
+- **Desligar não apaga nada.** Ao religar, o horário, os desafios e as recompensas voltam como estavam.
+- **Ligar algo vazio já deixa um ponto de partida**: a trilha ganha um desafio em branco, e as recompensas ganham as 3 padrão.
+- Se um recurso estiver **ligado e vazio**, o painel avisa ao salvar. Preencha ou desligue.
+- Recompensas do tipo *desafios* só aparecem para o convidado quando a trilha está ligada.
+- A lista de festas mostra só o que está ligado, por exemplo *"3 desafios · 2 recompensas · sem selfie"*.
 
 ---
 
 ## Como funciona para o convidado
 
 1. Lê o **QR Code** que está na mesa da festa.
-2. Digita o **nome** e tira uma **selfie de entrada**. A selfie serve para identificar quem tirou as fotos.
-3. Tira fotos ou escolhe da galeria — ou toca num **desafio da trilha** para fotografar aquele momento. As fotos ficam na tela, marcadas.
+2. Digita o **nome** e, se a selfie estiver ligada, tira a **selfie de entrada**, que identifica quem tirou as fotos.
+3. Tira fotos ou escolhe da galeria. Se a trilha estiver ligada, também pode tocar num **desafio da trilha** para fotografar aquele momento. As fotos ficam na tela, marcadas.
 4. Toca numa foto para desmarcar ou marcar de novo. Depois toca em **Enviar**.
-5. A cada foto enviada e desafio cumprido, avança nas **recompensas**. Ao liberar uma, aparece a comemoração na tela com o prêmio.
+5. Com as recompensas ligadas, avança nelas a cada foto enviada e a cada desafio cumprido. Ao liberar uma, aparece a comemoração na tela com o prêmio.
 
-Se a festa tiver horário de fim, a tela mostra quanto tempo falta (nos últimos 60 minutos, em contagem regressiva).
+Com o horário ligado, o site avisa quando o envio abre (e recarrega sozinho na hora) e mostra até quando dá para enviar. Na última hora, mostra a contagem regressiva.
 
 ## Como fica no Google Drive
 
@@ -47,7 +59,8 @@ O celular lembra qual é a pasta do participante. Assim, todas as fotos de uma p
 ## Recursos
 
 - **Várias festas**, cada uma com pasta própria, QR Code exclusivo, edição a qualquer momento, encerrar/reabrir e excluir.
-- **Horário de envio** por festa: agendada (o site avisa quando abre e recarrega sozinho), aberta, ou encerrada.
+- **Liga/desliga por festa** para a selfie de entrada, o horário de envio, a trilha de desafios e as recompensas.
+- **Horário de envio** por festa: agendada (o site avisa quando abre e recarrega sozinho), aberta ou encerrada.
 - **Trilha de desafios** e **recompensas** configuráveis pelo painel, com comemoração na tela e prêmio opcional.
 - **Cartão com QR Code** pronto para imprimir (1200×1700 px), gerado pelo painel.
 - **Fotos otimizadas no celular**: são reduzidas para até 2560 px em JPEG antes do envio, o que deixa o envio rápido no 4G.

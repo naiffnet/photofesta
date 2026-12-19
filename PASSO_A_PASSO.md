@@ -25,10 +25,18 @@ E depois, em **script.google.com → Implantar → Gerenciar implantações → 
 ## Como usar em cada festa
 
 1. Abra o painel em **https://naiffnet.github.io/photofesta/admin** (atalho para `https://script.google.com/macros/s/.../exec?admin=1`) e entre com sua senha.
-2. Digite o **nome da festa** (ex.: *15 anos da Mariana*) e personalize a frase da selfie se quiser.
-3. Clique em **Criar festa e gerar QR Code**.
-4. Clique em **Baixar cartão**, imprima e coloque nas mesas.
-5. Quando o evento terminar, clique em **Encerrar envios** na lista (pode reabrir quando quiser).
+2. Digite o **nome da festa** (ex.: *15 anos da Mariana*).
+3. Use as chaves **Ligado / Desligado** para escolher o que vale nesta festa e preencha o que estiver ligado:
+   - **Selfie de entrada**: identifica o fotógrafo. Se desligada, o convidado entra só com o nome.
+   - **Horário de envio**: começo e/ou fim. Se desligado, aceita fotos enquanto a festa estiver aberta.
+   - **Trilha de desafios**: momentos para fotografar. Toque em *Usar sugestões* para começar rápido.
+   - **Recompensas**: por número de fotos ou de desafios, com prêmio opcional.
+
+   Desligar não apaga o que você preencheu: ao religar, tudo volta.
+4. Clique em **Criar festa e gerar QR Code**.
+5. Clique em **Baixar cartão**, imprima e coloque nas mesas.
+6. Para mudar algo depois, clique em **Editar** na lista.
+7. Quando o evento terminar, clique em **Encerrar envios** (pode reabrir quando quiser) ou em **Excluir**. Ao excluir, a pasta vai para a lixeira do Drive e pode ser recuperada por 30 dias.
 
 Estrutura criada automaticamente no seu Google Drive:
 
