@@ -115,6 +115,24 @@
     .votebox span { display:block; font-size:.84rem; line-height:1.45; color:rgba(255,255,255,.7); }
     .votebox .cta { margin-top:14px; height:48px; background:var(--gold); text-decoration:none; }
     .s0vote { margin-top:22px; text-decoration:none; background:var(--gold); }
+    .votebox.hot { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 10px 30px rgba(212,180,131,.15); }
+    .votebox.hot b { color:var(--gold); }
+    /* Escolha da melhor foto */
+    .pick { position:fixed; inset:0; z-index:20; display:none; flex-direction:column; background:#0b0b0d; padding:calc(18px + env(safe-area-inset-top)) 16px 16px; }
+    .pick.on { display:flex; animation:rise .3s ease both; }
+    .pick-h { display:flex; align-items:flex-start; gap:12px; margin-bottom:14px; }
+    .pick-h > div { flex:1; }
+    .pick-h small { font:500 .68rem var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+    .pick-h h3 { margin:4px 0; font:italic 500 1.7rem/1.1 var(--serif); }
+    .pick-h span { font-size:.84rem; color:rgba(255,255,255,.7); }
+    .pick-h small span { color:#fff; font-size:.8rem; letter-spacing:.04em; }
+    .pick-x { flex:none; width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:none; color:#fff; font-size:1.4rem; cursor:pointer; }
+    .pick-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; align-content:start; }
+    .pk { position:relative; padding:0; border:0; border-radius:8px; overflow:hidden; aspect-ratio:1; background:rgba(255,255,255,.08); cursor:pointer; }
+    .pk img { width:100%; height:100%; object-fit:cover; display:block; }
+    .pk.on { outline:3px solid var(--gold); outline-offset:-3px; }
+    .pk.on::after { content:"★"; position:absolute; top:6px; right:6px; width:26px; height:26px; border-radius:50%; background:var(--gold); color:#111; display:grid; place-items:center; font-size:.9rem; }
+    .pk.busy { opacity:.5; }
     .empty { grid-column:1/-1; text-align:center; color:rgba(255,255,255,.55); font-size:.9rem; padding:30px 10px; border:1px dashed rgba(255,255,255,.2); border-radius:16px; }
 
     /* Ícones no alcance do polegar */
@@ -269,9 +287,10 @@
 
       <div class="sec" id="voteSec" hidden>
         <div class="sec-h"><h2>Melhor foto da festa</h2></div>
-        <div class="votebox glass">
+        <div class="votebox glass" id="voteBox">
           <b id="voteHead"></b>
           <span id="voteTxt"></span>
+          <button class="cta" id="pickBtn" type="button" hidden>Escolher minha foto</button>
           <a class="cta" id="voteLink" hidden>Votar na melhor foto</a>
         </div>
       </div>
@@ -313,6 +332,18 @@
       <div class="prize" id="mPrize" hidden></div>
       <button class="cta" id="mOk" type="button">Continuar fotografando</button>
     </div>
+  </div>
+
+  <div class="pick" id="pickModal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="pick-h">
+      <div>
+        <small>Melhor foto da festa · <span id="pickTime"></span></small>
+        <h3 id="pickTitle">Escolha a sua melhor foto</h3>
+        <span id="pickHint"></span>
+      </div>
+      <button class="pick-x" id="pickClose" type="button" aria-label="Fechar">×</button>
+    </div>
+    <div class="pick-grid" id="pickGrid"></div>
   </div>
 
   <div class="flash" id="flash"></div>
@@ -412,6 +443,7 @@
     if (closed) $('dock').classList.remove('on');
     renderTrail();
     renderScore(false);
+    loadMine();
     window.scrollTo({ top: 0 });
   }
 
@@ -567,7 +599,7 @@
         pending--;
         setStatus(item, item.kind === 'selfie' ? 'Selfie recebida ✓' : 'No álbum', 'ok');
         if (res && res.challenge && !done.has(res.challenge)) { done.add(res.challenge); saveSet('done', done); }
-        if (item.kind === 'evento') { sent++; store.set('sent', sent); renderTrail(); renderScore(true); addStar(item); }
+        if (item.kind === 'evento') { sent++; store.set('sent', sent); renderTrail(); renderScore(true); addMine(res.fileId, item.imgEl); renderVote(); }
         return;
       } catch (err) {
         lastErr = err;
@@ -725,88 +757,191 @@
   }
   $('mOk').addEventListener('click', () => { party.shift(); showParty(); });
 
+  // ---------- Minhas fotos (voltam se a pessoa sair e entrar de novo) ----------
+  const mine = [];            // { id, img } fotos já no álbum
+  const thumbCache = {};
+  function thumb(id) {
+    if (!thumbCache[id]) {
+      thumbCache[id] = fetch(API + '?api=thumb&e=' + EVENT + '&f=' + encodeURIComponent(store.get('folder') || '') + '&id=' + encodeURIComponent(id))
+        .then(r => r.json()).then(p => { if (!p.ok) throw new Error(p.error); return 'data:' + p.mime + ';base64,' + p.data; });
+      thumbCache[id].catch(() => { delete thumbCache[id]; });
+    }
+    return thumbCache[id];
+  }
+  const lazy = 'IntersectionObserver' in window ? new IntersectionObserver(list => list.forEach(e => {
+    if (!e.isIntersecting) return;
+    lazy.unobserve(e.target);
+    thumb(e.target.dataset.id).then(u => { e.target.src = u; }).catch(() => {});
+  }), { rootMargin: '300px' }) : null;
+
+  function addMine(id, img) {
+    if (!id || mine.some(m => m.id === id)) return;
+    mine.push({ id, img });
+    renderPick();
+  }
+
+  let mineLoaded = false;
+  async function loadMine() {
+    const folder = store.get('folder');
+    if (!folder || mineLoaded) return;
+    mineLoaded = true;
+    try {
+      const r = await fetch(API + '?api=mine&e=' + EVENT + '&f=' + encodeURIComponent(folder));
+      const res = await r.json();
+      if (!res.ok) throw new Error(res.error);
+      if (res.best) store.set('best', res.best);
+      const fresh = res.photos.filter(p => !mine.some(m => m.id === p.id));
+      if (fresh.length && $('empty')) $('empty').remove();
+      for (const p of fresh) {
+        const node = document.createElement('figure');
+        node.className = 'print ok';
+        const img = document.createElement('img');
+        img.alt = 'Foto que você enviou';
+        img.dataset.id = p.id;
+        img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+        const cap = document.createElement('figcaption');
+        cap.textContent = 'No álbum';
+        node.append(img, cap);
+        $('wall').appendChild(node);
+        if (lazy) lazy.observe(img); else thumb(p.id).then(u => { img.src = u; }).catch(() => {});
+        mine.push({ id: p.id, img });
+      }
+      // Se o celular perdeu a contagem, usa o que está no álbum.
+      if (res.photos.length > sent) { sent = res.photos.length; store.set('sent', sent); renderScore(false); }
+      renderPick();
+      renderVote();
+    } catch (_) {
+      mineLoaded = false;
+    }
+  }
+
   // ---------- Melhor foto da festa ----------
-  // Cada participante indica uma das fotos que enviou (⭐). No horário do painel abre a votação.
+  // O organizador começa (ou agenda). Os fotógrafos têm X minutos, com contagem regressiva,
+  // para escolher a sua melhor foto. No fim da contagem abre a votação.
   const VOTE_URL = new URL('votar/?e=' + EVENT, location.href).href;
-  const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
-  const sentItems = [];
+  const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   function votePhase() {
     const v = CFG.voting;
     if (!v) return 'off';
-    const now = Date.now();
-    if (now < Date.parse(v.start)) return 'nominating';
-    if (v.end && now > Date.parse(v.end)) return 'closed';
+    if (!v.start) return 'waiting';
+    const now = Date.now(), s = Date.parse(v.start);
+    if (now < s - (v.pick || 1) * 60000) return 'waiting';
+    if (now < s) return 'nominating';
+    if (v.end && now >= Date.parse(v.end)) return 'closed';
     return 'open';
   }
 
+  let voteTick = null, lastPhase = '';
   function renderVote() {
-    const phase = votePhase();
+    clearTimeout(voteTick);
+    const phase = votePhase(), v = CFG.voting;
     $('voteSec').hidden = phase === 'off';
-    if (phase === 'off') return;
-    const best = store.get('best');
-    if (phase === 'nominating') {
-      $('voteHead').textContent = best ? 'Sua foto está concorrendo ⭐' : 'Escolha a sua melhor foto';
-      $('voteTxt').textContent = (best ? 'Quer trocar? Toque na estrela de outra foto que você enviou.'
-        : 'Depois de enviar, toque na estrela ☆ da foto que você acha a melhor.') +
-        ' A votação abre ' + dayHm(CFG.voting.start) + '. Quem tirou cada foto fica em segredo.';
-      $('voteLink').hidden = true;
-      const wait = Date.parse(CFG.voting.start) - Date.now();
-      if (wait > 0 && wait < 864e5) { clearTimeout(renderVote.t); renderVote.t = setTimeout(renderVote, wait + 1000); }
+    if (phase !== lastPhase && lastPhase === 'nominating') closePick();
+    if (phase === 'off') { lastPhase = phase; return; }
+    const best = store.get('best'), hasPhotos = mine.length > 0;
+    $('voteLink').hidden = !(phase === 'open' || phase === 'closed');
+    $('voteLink').href = VOTE_URL;
+    $('pickBtn').hidden = phase !== 'nominating' || !hasPhotos;
+    $('voteBox').classList.toggle('hot', phase === 'nominating');
+    if (phase === 'waiting') {
+      $('voteHead').textContent = 'Vem aí: a melhor foto da festa ⭐';
+      $('voteTxt').textContent = (v.start ? 'Às ' + hm(new Date(Date.parse(v.start) - v.pick * 60000).toISOString()) + ', v' : 'Quando o organizador começar, v') +
+        'ocê terá ' + v.pick + (v.pick === 1 ? ' minuto' : ' minutos') + ' para escolher a sua melhor foto. Deixe esta página aberta.';
+    } else if (phase === 'nominating') {
+      $('voteHead').textContent = 'Escolha a sua melhor foto! ⏱ ' + mmss(Date.parse(v.start) - Date.now());
+      $('voteTxt').textContent = !hasPhotos ? 'Envie uma foto para participar da votação.'
+        : best ? 'Sua foto está concorrendo ⭐ Dá para trocar até o fim da contagem.'
+        : 'Toque em "Escolher minha foto" antes do fim da contagem.';
+      $('pickTime').textContent = mmss(Date.parse(v.start) - Date.now());
+      // Abre a escolha sozinha uma vez, quando a contagem começa.
+      if (lastPhase !== 'nominating' && hasPhotos && !best && store.get('pickAsk') !== v.start) {
+        store.set('pickAsk', v.start);
+        openPick();
+        if (navigator.vibrate) navigator.vibrate([60, 80, 60]);
+      }
+      voteTick = setTimeout(renderVote, 1000);
     } else if (phase === 'open') {
       $('voteHead').textContent = 'A votação está aberta!';
-      $('voteTxt').textContent = 'Dê de 1 a 5 estrelas para as fotos da festa.' + (CFG.voting.end ? ' Vai até ' + dayHm(CFG.voting.end) + '.' : '');
-      $('voteLink').hidden = false;
+      $('voteTxt').textContent = 'Dê de 1 a 5 estrelas para as fotos da festa.' + (v.end ? ' Vai até ' + dayHm(v.end) + '.' : '');
+      $('voteLink').textContent = 'Votar na melhor foto';
     } else {
       $('voteHead').textContent = 'A votação terminou';
       $('voteTxt').textContent = 'Veja o ranking das melhores fotos da festa.';
-      $('voteLink').hidden = false;
       $('voteLink').textContent = 'Ver o resultado';
     }
-    $('voteLink').href = VOTE_URL;
-    sentItems.forEach(paintStar);
+    // A fase muda sozinha no horário marcado.
+    if (phase === 'waiting' && v.start) {
+      const wait = Date.parse(v.start) - v.pick * 60000 - Date.now();
+      if (wait < 864e5) voteTick = setTimeout(renderVote, Math.max(500, wait + 300));
+    } else if (phase === 'open' && v.end) {
+      const wait = Date.parse(v.end) - Date.now();
+      if (wait < 864e5) voteTick = setTimeout(renderVote, Math.max(500, wait + 300));
+    }
+    lastPhase = phase;
   }
 
-  function addStar(item) {
-    if (!item.fileId || !item.node || votePhase() === 'off') return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'best';
-    b.innerHTML = STAR;
-    b.addEventListener('click', e => { e.stopPropagation(); nominate(item); });
-    item.node.appendChild(b);
-    item.star = b;
-    sentItems.push(item);
-    paintStar(item);
-  }
-
-  function paintStar(item) {
-    const on = store.get('best') === item.fileId;
-    item.star.classList.toggle('on', on);
-    item.star.hidden = votePhase() !== 'nominating' && !on;
-    item.star.setAttribute('aria-label', on ? 'Sua melhor foto' : 'Indicar como melhor foto da festa');
-  }
-
-  async function nominate(item) {
-    if (votePhase() !== 'nominating') return toast(votePhase() === 'open' ? 'A votação já começou.' : 'Votação encerrada.');
-    if (store.get('best') === item.fileId) return toast('Esta já é a sua foto na votação ⭐');
-    if (store.get('best') && !confirm('Trocar a sua foto na votação por esta?')) return;
-    item.star.disabled = true;
+  // O organizador pode começar a qualquer momento: confere a festa de tempos em tempos.
+  async function refreshVoting() {
     try {
-      let blob;
-      try { blob = await shrink(item.file, 1600, 0.82); } catch (_) { blob = item.file; }
-      await callServer({ action: 'nominate', event: EVENT, folderId: store.get('folder') || '', fileId: item.fileId,
-        data: await toBase64(blob), mimeType: blob.type || 'image/jpeg' });
-      store.set('best', item.fileId);
-      toast('Foto indicada para a votação ⭐');
+      const r = await fetch(API + '?api=event&e=' + encodeURIComponent(EVENT));
+      const info = await r.json();
+      if (!info.ok) return;
+      const nv = info.voting || null;
+      if (JSON.stringify(nv && { s: nv.start, e: nv.end, p: nv.pick }) !== JSON.stringify(CFG.voting && { s: CFG.voting.start, e: CFG.voting.end, p: CFG.voting.pick })) {
+        CFG.voting = nv;
+        renderVote();
+      }
+    } catch (_) {}
+  }
+  setInterval(() => {
+    const ph = votePhase();
+    if (!document.hidden && CFG.voting && (ph === 'waiting' || ph === 'nominating')) refreshVoting();
+  }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && CFG.voting) refreshVoting(); });
+
+  // Tela de escolha: as fotos que a pessoa enviou, em miniatura.
+  function renderPick() {
+    const grid = $('pickGrid');
+    if (!grid) return;
+    const best = store.get('best');
+    grid.innerHTML = '';
+    for (const m of mine) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pk' + (m.id === best ? ' on' : '');
+      b.setAttribute('aria-label', m.id === best ? 'Sua foto escolhida' : 'Escolher esta foto');
+      const im = document.createElement('img');
+      im.alt = '';
+      if (m.img.src && !m.img.src.startsWith('data:image/gif')) im.src = m.img.src;
+      else thumb(m.id).then(u => { im.src = u; m.img.src = m.img.src.startsWith('data:image/gif') ? u : m.img.src; }).catch(() => {});
+      b.appendChild(im);
+      b.onclick = () => nominate(m.id, b);
+      grid.appendChild(b);
+    }
+    $('pickHint').textContent = best ? 'Sua foto está concorrendo ⭐ Toque em outra para trocar.' : 'Toque na foto que vai para a votação.';
+  }
+  function openPick() { renderPick(); $('pickModal').classList.add('on'); }
+  function closePick() { $('pickModal').classList.remove('on'); }
+  $('pickBtn').addEventListener('click', openPick);
+  $('pickClose').addEventListener('click', closePick);
+
+  async function nominate(fileId, btn) {
+    if (votePhase() !== 'nominating') { closePick(); return toast('O tempo para escolher a foto acabou.'); }
+    if (store.get('best') === fileId) return toast('Esta já é a sua foto na votação ⭐');
+    btn.classList.add('busy');
+    try {
+      await callServer({ action: 'nominate', event: EVENT, folderId: store.get('folder') || '', fileId });
+      store.set('best', fileId);
+      renderPick();
       renderVote();
+      toast('Foto escolhida para a votação ⭐');
+      setTimeout(closePick, 900);
     } catch (err) {
-      toast(err.message || 'Não deu para indicar. Tente de novo.');
-    } finally {
-      item.star.disabled = false;
+      btn.classList.remove('busy');
+      toast(err.message || 'Não deu para escolher. Tente de novo.');
     }
   }
-
   // ---------- Horário de envio ----------
   const hm = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const dayHm = iso => {
@@ -880,9 +1015,20 @@
       if (wait > 0 && wait < 864e5) setTimeout(() => location.reload(), wait + 1500);
       return stop(info.name, 'O envio de fotos começa ' + dayHm(info.startsAt) + '. Volte nesse horário! ⏰');
     }
+    const vs = info.voting && info.voting.status;
+    // Envio encerrado, mas a escolha da melhor foto ainda vai acontecer: o fotógrafo
+    // entra para ver as fotos dele e escolher (sem poder enviar novas).
+    const canPick = (vs === 'waiting' || vs === 'nominating') && store.get('folder') && nameOk();
+    if (status !== 'open' && canPick) {
+      CFG = { challenges: [], rewards: [], endsAt: '', voting: info.voting };
+      $('s0').classList.remove('on');
+      goStep2();
+      closeNow();
+      renderVote();
+      return;
+    }
     if (status !== 'open') {
       stop(info.name, 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖');
-      const vs = info.voting && info.voting.status;
       if (vs === 'open' || vs === 'closed') {
         const a = document.createElement('a');
         a.className = 'cta s0vote';
@@ -903,7 +1049,7 @@
       challenges: Array.isArray(info.challenges) ? info.challenges : [],
       rewards: Array.isArray(info.rewards) ? info.rewards : [],
       endsAt: info.endsAt || '',
-      voting: info.voting && info.voting.start ? info.voting : null,
+      voting: info.voting || null,
     };
     tickClock();
     renderVote();

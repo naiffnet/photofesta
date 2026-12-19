@@ -277,10 +277,24 @@
     if (!info.ok) return message('Festa não encontrada', 'Leia de novo o QR Code da votação.');
     document.title = 'Melhor foto · ' + info.name;
     if (info.status === 'off') return message(info.name, 'Esta festa não tem votação da melhor foto.');
+    if (info.status === 'waiting') {
+      // O organizador pode começar a qualquer momento: confere de tempos em tempos.
+      setInterval(async () => {
+        if (document.hidden) return;
+        try { const n = await getJson(API + '?api=candidates&e=' + EVENT); if (n.ok && n.status !== 'waiting') location.reload(); } catch (_) {}
+      }, 20000);
+      return message(info.name, (info.start ? 'A votação da melhor foto abre ' + when(info.start) + '.' : 'A votação da melhor foto ainda não começou.') +
+        ' Deixe esta página aberta: ela começa sozinha. ⭐');
+    }
     if (info.status === 'nominating') {
-      const wait = Date.parse(info.start) - Date.now();
-      if (wait > 0 && wait < 864e5) setTimeout(() => location.reload(), wait + 1500);
-      return message(info.name, 'A votação da melhor foto abre ' + when(info.start) + '. Deixe esta página aberta: ela começa sozinha. ⭐');
+      const end = Date.parse(info.start);
+      const tick = () => {
+        const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        message(info.name, 'Os fotógrafos estão escolhendo as melhores fotos. A votação abre em ' +
+          Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' ⏱');
+        if (s > 0) setTimeout(tick, 1000); else setTimeout(() => location.reload(), 1500);
+      };
+      return tick();
     }
     if (info.status === 'closed') return showRanking(info);
     list = info.candidates;

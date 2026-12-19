@@ -60,10 +60,12 @@ function doGet(e) {
   }
 
   // Votação da melhor foto: lista de candidatas, foto de uma candidata e resultado.
-  if (p.api === 'candidates' || p.api === 'photo') {
+  if (p.api === 'candidates' || p.api === 'photo' || p.api === 'mine' || p.api === 'thumb') {
     try {
       const info = p.e ? getEvent_(p.e) : null;
       if (!info) throw new Error('Festa não encontrada.');
+      if (p.api === 'mine') return json_(myPhotos_(p.e, info, p.f));
+      if (p.api === 'thumb') return json_(myThumb_(info, p.f, p.id));
       return json_(p.api === 'photo'
         ? votePhoto_(p.e, info, p.id)
         : listCandidates_(p.e, info, p.f, p.v));
@@ -201,14 +203,96 @@ function getGuestFolder_(ev, folderId, guestName) {
 const VOTE_FILE = 'votacao.json';
 const VOTE_FOLDER = 'Votação - melhor foto';
 
-/** 'off' (desligada), 'nominating' (recebendo indicações), 'open' (votando) ou 'closed'. */
+/**
+ * 'off' (desligada), 'waiting' (aguardando o organizador), 'nominating' (os fotógrafos
+ * escolhem a foto: os X minutos antes da abertura), 'open' (votando) ou 'closed'.
+ */
 function votingStatus_(ev) {
   const v = liveConfig_(ev).voting;
   if (!v) return 'off';
-  const now = Date.now();
-  if (now < Date.parse(v.start)) return 'nominating';
-  if (v.end && now > Date.parse(v.end)) return 'closed';
+  if (!v.start) return 'waiting';
+  const now = Date.now(), start = Date.parse(v.start);
+  if (now < start - v.pick * 60000) return 'waiting';
+  if (now < start) return 'nominating';
+  if (v.end && now >= Date.parse(v.end)) return 'closed';
   return 'open';
+}
+
+/** Painel: começa agora. Os fotógrafos têm "minutos" para escolher a foto; depois abre a votação. */
+function startVotingNow(senha, id, minutes) {
+  checkSenha_(senha);
+  return changeEvent_(id, ev => {
+    const pick = Math.max(1, Math.min(60, parseInt(minutes, 10) || 1));
+    ev.features = Object.assign({}, eventFeatures_(ev), { voting: true });
+    ev.votingPick = pick;
+    ev.votingStart = new Date(Date.now() + pick * 60000).toISOString();
+    if (ev.votingEnd && Date.parse(ev.votingEnd) <= Date.parse(ev.votingStart)) ev.votingEnd = '';
+  });
+}
+
+/** Painel: encerra a votação agora (o ranking final aparece para todos). */
+function endVotingNow(senha, id) {
+  checkSenha_(senha);
+  return changeEvent_(id, ev => {
+    const now = Date.now();
+    if (!ev.votingStart || Date.parse(ev.votingStart) > now) ev.votingStart = new Date(now - 1000).toISOString();
+    ev.votingEnd = new Date(now).toISOString();
+  });
+}
+
+function changeEvent_(id, change) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ev = getEvent_(id);
+    if (!ev) throw new Error('Festa não encontrada.');
+    change(ev);
+    saveEvent_(id, ev);
+    return publicEvent_(id, ev);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Pasta do participante, conferindo que é desta festa. */
+function guestFolder_(ev, folderId) {
+  folderId = String(folderId || '');
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(folderId)) throw new Error('Participante não encontrado.');
+  const folder = DriveApp.getFolderById(folderId);
+  if (folder.isTrashed() || !isInFolder_(folder, ev.folderId)) throw new Error('Participante não encontrado nesta festa.');
+  return folder;
+}
+
+/**
+ * Fotos que o participante já enviou (para ele ver de novo se sair e voltar).
+ * Quem tem o folderId é o próprio celular que enviou as fotos.
+ */
+function myPhotos_(id, ev, folderId) {
+  const folder = guestFolder_(ev, folderId);
+  const out = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.isTrashed() || f.getName().indexOf('00_SELFIE') === 0 || !/^image\//.test(f.getMimeType())) continue;
+    out.push({ id: f.getId(), at: f.getDateCreated().toISOString() });
+  }
+  out.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const cand = (readVotes_(ev).data.candidates || {})[folder.getId()];
+  return { ok: true, photos: out.slice(0, 300), best: cand ? cand.orig : '' };
+}
+
+/** Miniatura de uma foto do próprio participante. */
+function myThumb_(ev, folderId, fileId) {
+  const folder = guestFolder_(ev, folderId);
+  const file = DriveApp.getFileById(String(fileId || ''));
+  if (!isInFolder_(file, folder.getId())) throw new Error('Foto não encontrada.');
+  let blob = null;
+  try { blob = file.getThumbnail(); } catch (_) {}
+  if (!blob) {
+    if (file.getSize() > 3 * 1024 * 1024) throw new Error('Miniatura indisponível.');
+    blob = file.getBlob();
+  }
+  return { ok: true, mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) };
 }
 
 function readVotes_(ev) {
@@ -258,26 +342,23 @@ function nominatePhoto_(body) {
   if (!ev) throw new Error('Festa não encontrada.');
   const status = votingStatus_(ev);
   if (status === 'off') throw new Error('Esta festa não tem votação.');
-  if (status !== 'nominating') throw new Error('As indicações já foram encerradas: a votação começou.');
+  if (status === 'waiting') throw new Error('Aguarde: o organizador ainda não abriu a escolha das fotos.');
+  if (status !== 'nominating') throw new Error('O tempo para escolher a foto acabou: a votação começou.');
 
-  const folderId = String(body.folderId || '');
-  if (!/^[A-Za-z0-9_-]{10,}$/.test(folderId)) throw new Error('Envie uma foto antes de indicar.');
-  const guestFolder = DriveApp.getFolderById(folderId);
-  if (!isInFolder_(guestFolder, ev.folderId)) throw new Error('Participante não encontrado nesta festa.');
+  if (!body.folderId) throw new Error('Envie uma foto antes de indicar.');
+  const guestFolder = guestFolder_(ev, body.folderId);
+  const folderId = guestFolder.getId();
 
   const origId = String(body.fileId || '');
   const orig = DriveApp.getFileById(origId);
-  if (!isInFolder_(orig, folderId)) throw new Error('Só dá para indicar uma foto que você enviou.');
-
-  const mimeType = String(body.mimeType || 'image/jpeg');
-  if (!/^image\//.test(mimeType) || !body.data) throw new Error('Foto inválida.');
-  const bytes = Utilities.base64Decode(body.data);
-  if (bytes.length > 4 * 1024 * 1024) throw new Error('Foto grande demais.');
+  if (!isInFolder_(orig, folderId) || !/^image\//.test(orig.getMimeType()) || orig.getName().indexOf('00_SELFIE') === 0) {
+    throw new Error('Só dá para indicar uma foto que você enviou.');
+  }
 
   const eventFolder = DriveApp.getFolderById(ev.folderId);
   const it = eventFolder.getFoldersByName(VOTE_FOLDER);
   const voteFolder = it.hasNext() ? it.next() : eventFolder.createFolder(VOTE_FOLDER);
-  const copy = voteFolder.createFile(Utilities.newBlob(bytes, mimeType, guestFolder.getName() + ' - ' + orig.getName()));
+  const copy = orig.makeCopy(guestFolder.getName() + ' - ' + orig.getName(), voteFolder);
 
   return updateVotes_(body.event, ev, data => {
     const old = data.candidates[folderId];
@@ -296,7 +377,7 @@ function castVote_(body) {
   const ev = getEvent_(body.event);
   if (!ev) throw new Error('Festa não encontrada.');
   const status = votingStatus_(ev);
-  if (status === 'nominating') throw new Error('A votação ainda não começou.');
+  if (status === 'waiting' || status === 'nominating') throw new Error('A votação ainda não começou.');
   if (status !== 'open') throw new Error('A votação está encerrada.');
   const voter = String(body.voter || '');
   if (!/^[a-z0-9]{8,32}$/.test(voter)) throw new Error('Votante inválido.');
@@ -329,8 +410,8 @@ function ranking_(data) {
 function listCandidates_(id, ev, folderId, voter) {
   const status = votingStatus_(ev);
   const v = liveConfig_(ev).voting;
-  const out = { ok: true, name: ev.name, status: status, start: v ? v.start : '', end: v ? v.end : '' };
-  if (status === 'off' || status === 'nominating') return out;
+  const out = { ok: true, name: ev.name, status: status, start: v ? v.start : '', end: v ? v.end : '', pick: v ? v.pick : 1 };
+  if (status === 'off' || status === 'waiting' || status === 'nominating') return out;
   const data = readVotes_(ev).data;
   const mine = (data.candidates || {})[String(folderId || '')];
   const myVotes = ((data.votes || {})[String(voter || '')]) || {};
@@ -349,7 +430,7 @@ function listCandidates_(id, ev, folderId, voter) {
 function votePhoto_(id, ev, copyId, skipStatus) {
   if (!skipStatus) {
     const status = votingStatus_(ev);
-    if (status === 'off' || status === 'nominating') throw new Error('A votação ainda não começou.');
+    if (status === 'off' || status === 'waiting' || status === 'nominating') throw new Error('A votação ainda não começou.');
   }
   const data = readVotes_(ev).data;
   const ok = Object.keys(data.candidates || {}).some(k => data.candidates[k].copy === copyId);
@@ -374,7 +455,7 @@ function getVoting(senha, id) {
   });
   return {
     status: votingStatus_(ev),
-    start: v ? v.start : '', end: v ? v.end : '',
+    start: v ? v.start : '', end: v ? v.end : '', pick: v ? v.pick : 1,
     voters: Object.keys(data.votes || {}).length,
     ranking: ranking,
     voteLink: eventLink_(getSiteUrl_() + 'votar/', id),
@@ -654,6 +735,7 @@ function eventConfig_(ev) {
     rewards: ev.rewards || DEFAULT_REWARDS,
     votingStart: ev.votingStart || '',
     votingEnd: ev.votingEnd || '',
+    votingPick: ev.votingPick || 1,
   };
 }
 
@@ -667,9 +749,7 @@ function liveConfig_(ev) {
     endsAt: f.schedule ? c.endsAt : '',
     challenges: f.challenges ? c.challenges : [],
     rewards: f.rewards ? c.rewards.filter(r => r.kind !== 'desafios' || f.challenges) : [],
-    voting: f.voting && c.votingStart
-      ? { start: c.votingStart, end: c.votingEnd }
-      : null,
+    voting: f.voting ? { start: c.votingStart, end: c.votingEnd, pick: c.votingPick } : null,
   };
 }
 
@@ -722,9 +802,7 @@ function cleanConfig_(cfg) {
   };
   const votingStart = when(cfg.votingStart);
   const votingEnd = when(cfg.votingEnd);
-  if (features.voting && !votingStart) {
-    throw new Error('Votação ligada: defina quando a votação abre (ou desligue).');
-  }
+  const votingPick = Math.max(1, Math.min(60, parseInt(cfg.votingPick, 10) || 1));
   if (votingStart && votingEnd && Date.parse(votingEnd) <= Date.parse(votingStart)) {
     throw new Error('O fim da votação precisa ser depois do início.');
   }
@@ -749,6 +827,7 @@ function cleanConfig_(cfg) {
     features: features,
     votingStart: votingStart,
     votingEnd: votingEnd,
+    votingPick: votingPick,
     selfieText: str(cfg.selfieText, 120) || SELFIE_PADRAO,
     startsAt: startsAt,
     endsAt: endsAt,
@@ -841,6 +920,7 @@ function publicEvent_(id, ev, baseUrl) {
     status: eventStatus_(ev),
     votingStart: cfg.votingStart,
     votingEnd: cfg.votingEnd,
+    votingPick: cfg.votingPick,
     votingStatus: votingStatus_(ev),
     active: ev.active,
     created: ev.created,

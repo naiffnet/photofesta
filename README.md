@@ -22,7 +22,7 @@
 | **Horário de envio** | O site só aceita fotos entre o **começo** e o **fim**. Dá para preencher só um dos dois. | As fotos são aceitas enquanto a festa estiver aberta. | Desligado |
 | **Trilha de desafios** | Aparece uma lista numerada de momentos para fotografar. Você digita os desafios ou escolhe o **tipo de festa** e marca as sugestões que quiser (12 por tipo: Chá de bebê, Bebê 1º aninho, Infantil, Adolescente, 15 anos, 18 anos, Aniversário jovem, Aniversário adulto, Casamento, Formatura, Corporativo, Festa em geral). Dá para misturar com desafios criados por você (até 20). | A trilha não aparece para o convidado. | Desligado |
 | **Recompensas** | São liberadas com N fotos ou N desafios e podem ter um prêmio opcional (ex.: *"Mostre esta tela no bar e ganhe um drink"*). | O convidado vê só o contador de fotos. | Ligado, com 3 recompensas prontas |
-| **Melhor foto da festa** | Cada participante indica a sua melhor foto (⭐). No horário que você define, abre a votação: qualquer convidado vota de 1 a 5 estrelas, sem saber quem tirou. | Sem indicação nem votação. | Desligado |
+| **Melhor foto da festa** | Você toca em **Começar agora** (ou agenda um horário). Os fotógrafos têm alguns minutos, com contagem regressiva no celular, para escolher a sua melhor foto (⭐). No fim da contagem abre a votação: qualquer convidado vota de 1 a 5 estrelas, sem saber quem tirou. | Sem escolha nem votação. | Desligado |
 
 - **Desligar não apaga nada.** Ao religar, o horário, os desafios e as recompensas voltam como estavam.
 - **Ligar algo vazio já deixa um ponto de partida**: a trilha ganha um desafio em branco, e as recompensas ganham as 3 padrão.
@@ -44,11 +44,15 @@ Com o horário ligado, o site avisa quando o envio abre (e recarrega sozinho na 
 
 ## Votação da melhor foto
 
-1. **Indicação.** Com a votação ligada, cada foto enviada ganha uma estrela ☆. O participante toca na estrela da foto que acha a melhor. Só vale uma por pessoa, e dá para trocar até a votação abrir. Uma cópia reduzida vai para a pasta `Votação - melhor foto` da festa.
-2. **Votação.** No horário definido no painel, a votação abre sozinha. No painel, o botão **Votação** da festa mostra o **QR Code da votação**, que pode ser projetado ou colocado nas mesas. Qualquer convidado pode votar, mesmo quem não tirou fotos. As fotos aparecem em carrossel: uma por tela, horizontal ou vertical, em ordem embaralhada. Embaixo, numa faixa transparente, ficam as 5 estrelas. Ninguém vê quem tirou a foto, e ninguém consegue votar na própria foto.
+1. **Escolha da foto.** Quando você toca em **Começar agora** (no editor da festa ou no botão **Votação**), começa uma contagem regressiva: 1 minuto, ou o tempo que você definir. No celular de cada fotógrafo abre sozinha a tela **Escolha a sua melhor foto**, com as fotos que ele enviou em miniatura e o tempo correndo. Ele toca numa foto, e ela vai para a votação. Dá para trocar até o fim da contagem. Também dá para agendar um horário em vez de começar na hora.
+2. **Votação.** No fim da contagem, a votação abre sozinha. **Encerrar votação** fecha na hora. No painel, o botão **Votação** da festa mostra o **QR Code da votação**, que pode ser projetado ou colocado nas mesas. Qualquer convidado pode votar, mesmo quem não tirou fotos. As fotos aparecem em carrossel: uma por tela, horizontal ou vertical, em ordem embaralhada. Embaixo, numa faixa transparente, ficam as 5 estrelas. Ninguém vê quem tirou a foto, e ninguém consegue votar na própria foto.
 3. **Resultado.** Ao fechar, o mesmo link mostra o ranking, da foto mais votada (no topo) para a menos votada. A ordem é pela média de estrelas, e o empate fica com quem tem mais votos. No painel, o ranking mostra também o nome de quem tirou cada foto.
 
-Cada celular tem um voto por foto e pode mudar a nota enquanto a votação estiver aberta. Os votos ficam no arquivo `votacao.json`, dentro da pasta da festa.
+Cada celular tem um voto por foto e pode mudar a nota enquanto a votação estiver aberta. Os votos ficam no arquivo `votacao.json`, dentro da pasta da festa, e a cópia de cada foto escolhida fica na pasta `Votação - melhor foto`.
+
+## Se o fotógrafo sair e voltar
+
+O celular guarda o código da pasta do participante. Se a pessoa fechar o site, perder a conexão ou o celular reiniciar, é só abrir o link de novo, **no mesmo celular e navegador**. As fotos que ela já enviou voltam para a tela em miniatura, e o contador também volta. Ela pode escolher qualquer uma delas para a votação, mesmo que o envio de fotos já tenha sido encerrado.
 
 ## Como fica no Google Drive
 

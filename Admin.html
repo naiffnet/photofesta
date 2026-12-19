@@ -86,6 +86,13 @@
     .sug.on { background:var(--gold); border-color:var(--gold); color:#111; font-weight:500; }
     .sug.on::before { content:"✓ "; color:#111; }
     .pair label small { display:inline; margin-left:6px; }
+    .pickrow { display:flex; align-items:center; gap:10px; margin-top:6px; font-size:.9rem; color:rgba(255,255,255,.7); }
+    .pickrow input { width:80px; text-align:center; }
+    .vnow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0 6px; }
+    .vnow .msg { flex-basis:100%; margin:0; }
+    .vnow .btn { width:auto; flex:1 1 180px; margin:0; }
+    .vsched summary { cursor:pointer; color:var(--gold); font-size:.86rem; margin:10px 0; }
+    .vcount { font:500 1.6rem var(--serif); color:var(--gold); }
     .vstatus { margin:10px 0 14px; color:rgba(255,255,255,.75); font-size:.9rem; line-height:1.5; }
     .vqr { margin-bottom:6px; }
     .vqr summary { cursor:pointer; color:var(--gold); font-size:.88rem; margin-bottom:10px; }
@@ -231,12 +238,24 @@
 
       <div class="feat" data-feat="voting">
         <div class="feat-h"><h3>Melhor foto da festa</h3><label class="switch"><input type="checkbox" aria-label="Votação da melhor foto"><span></span><em></em></label></div>
-        <p class="hint top">Cada participante indica a sua melhor foto (⭐). No horário escolhido abre a votação: qualquer convidado vota pelo celular com 1 a 5 estrelas, sem saber quem tirou. A votação tem um QR Code próprio (botão "Votação" na lista).</p>
+        <p class="hint top">Quando você começa, os fotógrafos recebem no celular uma contagem regressiva para escolher a sua melhor foto (⭐). No fim da contagem abre a votação: qualquer convidado vota com 1 a 5 estrelas, sem saber quem tirou. A votação tem QR Code próprio (botão "Votação" na lista).</p>
         <div class="feat-body">
-          <div class="pair">
-            <label>Votação abre<input type="datetime-local" id="evVoteStart"></label>
-            <label>Votação fecha<small>opcional</small><input type="datetime-local" id="evVoteEnd"></label>
+          <label class="pick">Tempo para os fotógrafos escolherem a foto
+            <span class="pickrow"><input type="number" id="evVotePick" min="1" max="60" value="1" inputmode="numeric"> minuto(s)</span>
+          </label>
+          <div class="vnow" id="vNowRow">
+            <button class="btn" type="button" id="vStartNow">Começar agora</button>
+            <button class="btn ghost" type="button" id="vEndNow">Encerrar votação</button>
+            <p class="msg" id="vNowMsg"></p>
           </div>
+          <details class="vsched">
+            <summary>Ou agende um horário</summary>
+            <div class="pair">
+              <label>Votação abre<small>opcional</small><input type="datetime-local" id="evVoteStart"></label>
+              <label>Votação fecha<small>opcional</small><input type="datetime-local" id="evVoteEnd"></label>
+            </div>
+            <p class="hint">A escolha da foto começa o tempo acima antes da abertura. Sem horário, a votação espera você tocar em "Começar agora".</p>
+          </details>
         </div>
         <p class="feat-off">Desligada: sem indicação nem votação.</p>
       </div>
@@ -266,6 +285,11 @@
       <div class="feat-h"><h2 id="vTitle" style="margin:0">Melhor foto da festa</h2>
         <button class="btn ghost" type="button" id="vRefresh">Atualizar</button></div>
       <p class="vstatus" id="vStatus"></p>
+      <div class="vnow">
+        <button class="btn" type="button" id="vcStart">Começar agora</button>
+        <button class="btn ghost" type="button" id="vcEnd">Encerrar votação</button>
+        <p class="msg" id="vcMsg"></p>
+      </div>
       <details class="vqr">
         <summary>QR Code da votação</summary>
         <img id="vQr" alt="Cartão com o QR Code da votação">
@@ -596,7 +620,6 @@
     if (k === 'challenges' && !$('chList').querySelector('.item')) addChallenge().focus();
     if (k === 'rewards' && !$('rwList').querySelector('.item')) DEFAULT_REWARDS.forEach(addReward);
     if (k === 'schedule' && !$('evStart').value && !$('evEnd').value) $('evEnd').focus();
-    if (k === 'voting' && !$('evVoteStart').value) $('evVoteStart').focus();
   }));
 
   function fillEditor(ev) {
@@ -609,6 +632,9 @@
     $('evEnd').value = toLocalInput(ev && ev.endsAt);
     $('evVoteStart').value = toLocalInput(ev && ev.votingStart);
     $('evVoteEnd').value = toLocalInput(ev && ev.votingEnd);
+    $('evVotePick').value = (ev && ev.votingPick) || 1;
+    $('vNowRow').hidden = !ev;
+    msg($('vNowMsg'), '');
     $('chList').innerHTML = ''; $('rwList').innerHTML = '';
     $('presetCh').value = '';
     msg($('chMsg'), '');
@@ -630,6 +656,7 @@
       selfieText: $('evSelfie').value,
       votingStart: fromLocalInput($('evVoteStart').value),
       votingEnd: fromLocalInput($('evVoteEnd').value),
+      votingPick: $('evVotePick').value,
       startsAt: fromLocalInput($('evStart').value),
       endsAt: fromLocalInput($('evEnd').value),
       challenges: [...$('chList').querySelectorAll('.item input')].map(i => ({ id: i.dataset.id, title: i.value })),
@@ -710,7 +737,7 @@
       if (fe.challenges) parts.push(nc + (nc === 1 ? ' desafio' : ' desafios'));
       if (fe.rewards) parts.push(nr + (nr === 1 ? ' recompensa' : ' recompensas'));
       if (!fe.selfie) parts.push('sem selfie');
-      if (fe.voting && ev.votingStart) parts.push('votação ' + ({ nominating: 'abre ' + fmt(ev.votingStart), open: 'aberta agora', closed: 'encerrada' }[ev.votingStatus] || ''));
+      if (fe.voting) parts.push('votação ' + ({ waiting: ev.votingStart ? 'abre ' + fmt(ev.votingStart) : 'aguardando você começar', nominating: 'fotógrafos escolhendo as fotos', open: 'aberta agora', closed: 'encerrada' }[ev.votingStatus] || ''));
       const meta = el('div', { className: 'meta', textContent: parts.join(' · ') });
       const row = el('div', { className: 'row' });
       row.style.marginTop = '0';
@@ -742,15 +769,80 @@
 
   // ---------- Votação da melhor foto ----------
   let votingEv = null;
-  const STATUS_TXT = {
-    off: 'Votação desligada para esta festa.',
-    nominating: 'Recebendo indicações: cada participante escolhe a sua melhor foto (⭐) no celular. A votação abre em ',
-    open: 'Votação aberta agora. Mostre o QR Code da votação para os convidados.',
-    closed: 'Votação encerrada. Este é o resultado final.',
-  };
+  let vTimer = null;
+  // Mesma regra do servidor: a escolha das fotos são os X minutos antes da abertura.
+  function phaseOf(v) {
+    if (!v || v.status === 'off') return 'off';
+    if (!v.start) return 'waiting';
+    const now = Date.now(), s = Date.parse(v.start);
+    if (now < s - (v.pick || 1) * 60000) return 'waiting';
+    if (now < s) return 'nominating';
+    if (v.end && now >= Date.parse(v.end)) return 'closed';
+    return 'open';
+  }
+  const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+  function renderVStatus(v) {
+    clearTimeout(vTimer);
+    const ph = phaseOf(v);
+    let s;
+    if (ph === 'off') s = 'Votação desligada para esta festa.';
+    else if (ph === 'waiting') s = v.start ? 'A escolha das fotos começa ' + fmt(new Date(Date.parse(v.start) - v.pick * 60000).toISOString()) + '. Ou toque em "Começar agora".'
+      : 'Aguardando você. Toque em "Começar agora": os fotógrafos terão ' + (v.pick || 1) + ' min para escolher a foto e depois a votação abre sozinha.';
+    else if (ph === 'nominating') s = '';
+    else if (ph === 'open') s = 'Votação aberta agora. Mostre o QR Code da votação para os convidados.' + (v.end ? ' Fecha em ' + fmt(v.end) + '.' : '');
+    else s = 'Votação encerrada. Este é o resultado final.';
+    const tail = ' ' + v.ranking.length + (v.ranking.length === 1 ? ' foto indicada' : ' fotos indicadas') +
+      ', ' + v.voters + (v.voters === 1 ? ' pessoa votou.' : ' pessoas votaram.');
+    const box = $('vStatus');
+    box.innerHTML = '';
+    if (ph === 'nominating') {
+      box.append('Os fotógrafos estão escolhendo as fotos. A votação abre em ',
+        el('span', { className: 'vcount', textContent: mmss(Date.parse(v.start) - Date.now()) }), '.' + tail);
+    } else {
+      box.textContent = s + tail;
+    }
+    $('vcStart').textContent = ph === 'waiting' ? 'Começar agora' : 'Recomeçar agora';
+    $('vcEnd').hidden = ph === 'closed' || ph === 'off';
+    // Atualiza a contagem; ao virar de fase, recarrega o ranking.
+    if (ph === 'nominating' || ph === 'waiting' && v.start || ph === 'open' && v.end) {
+      vTimer = setTimeout(() => {
+        if (!votingEv || $('votingCard').classList.contains('hidden')) return;
+        phaseOf(v) !== ph ? showVoting(votingEv, true) : renderVStatus(v);
+      }, 1000);
+    }
+  }
+
+  async function votingAction(kind, id, minutes, msgEl) {
+    if (kind === 'end' && !confirm('Encerrar a votação agora? O ranking final aparece para todos.')) return;
+    if (kind === 'start' && phaseOf(votingEv && votingEv.id === id ? votingEv._v : null) === 'open' &&
+      !confirm('A votação já está aberta. Recomeçar a contagem para os fotógrafos escolherem as fotos?')) return;
+    msg(msgEl, kind === 'start' ? 'Começando…' : 'Encerrando…');
+    try {
+      const ev = await run(kind === 'start' ? 'startVotingNow' : 'endVotingNow', senha, id, minutes);
+      if (editingId === id) {
+        $('evVoteStart').value = toLocalInput(ev.votingStart);
+        $('evVoteEnd').value = toLocalInput(ev.votingEnd);
+        $('evVotePick').value = ev.votingPick;
+        setFeat('voting', true);
+      }
+      msg(msgEl, kind === 'start'
+        ? 'Começou! Os fotógrafos têm ' + ev.votingPick + ' min para escolher a foto. Depois a votação abre sozinha.'
+        : 'Votação encerrada. O ranking final já aparece no link da votação.', 'ok');
+      renderList(await run('listEvents', senha));
+      if (votingEv && votingEv.id === id) showVoting(ev, true);
+    } catch (e) {
+      msg(msgEl, e.message || 'Erro', 'err');
+    }
+  }
+  $('vStartNow').onclick = () => editingId && votingAction('start', editingId, $('evVotePick').value, $('vNowMsg'));
+  $('vEndNow').onclick = () => editingId && votingAction('end', editingId, 0, $('vNowMsg'));
+  $('vcStart').onclick = () => votingEv && votingAction('start', votingEv.id,
+    editingId === votingEv.id ? $('evVotePick').value : votingEv.votingPick || 1, $('vcMsg'));
+  $('vcEnd').onclick = () => votingEv && votingAction('end', votingEv.id, 0, $('vcMsg'));
   const starsTxt = avg => '★'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
 
-  async function showVoting(ev) {
+  async function showVoting(ev, quiet) {
     votingEv = ev;
     $('result').classList.add('hidden');
     const card = $('votingCard');
@@ -758,7 +850,7 @@
     $('vTitle').textContent = 'Melhor foto · ' + ev.name;
     $('vStatus').textContent = 'Carregando…';
     $('vRank').innerHTML = '';
-    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!quiet) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('vLink').value = ev.voteLink;
     $('vQr').removeAttribute('src');
     drawCard(ev.name, ev.voteLink, CARD_VOTE).then(r => {
@@ -770,12 +862,8 @@
     try {
       const v = await run('getVoting', senha, ev.id);
       if (votingEv !== ev) return;
-      let s = STATUS_TXT[v.status] || '';
-      if (v.status === 'nominating') s += fmt(v.start) + '.';
-      if (v.status === 'open' && v.end) s += ' Fecha em ' + fmt(v.end) + '.';
-      s += ' ' + v.ranking.length + (v.ranking.length === 1 ? ' foto indicada' : ' fotos indicadas') +
-        ', ' + v.voters + (v.voters === 1 ? ' pessoa votou.' : ' pessoas votaram.');
-      $('vStatus').textContent = s;
+      ev._v = v;
+      renderVStatus(v);
       const ol = $('vRank');
       if (!v.ranking.length) ol.appendChild(el('li', { className: 'empty-list', textContent: 'Nenhuma foto indicada ainda.' }));
       v.ranking.forEach(r => {
