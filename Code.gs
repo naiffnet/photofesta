@@ -43,12 +43,13 @@ function doGet(e) {
   if (p.api === 'event') {
     const info = p.e ? getEvent_(p.e) : null;
     if (!info) return json_({ ok: false, error: 'Festa não encontrada.' });
-    const cfg = eventConfig_(info);
+    const cfg = liveConfig_(info);
     return json_({
       ok: true,
       name: info.name,
       status: eventStatus_(info),
       active: eventStatus_(info) === 'open', // versão anterior do site lê este campo
+      selfie: cfg.selfie,
       selfieText: cfg.selfieText,
       startsAt: cfg.startsAt,
       endsAt: cfg.endsAt,
@@ -132,7 +133,7 @@ function uploadPhoto(payload) {
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm-ss');
   const rand = Math.random().toString(36).slice(2, 6);
   const challenge = !isSelfie && payload.challenge
-    ? eventConfig_(ev).challenges.filter(c => c.id === payload.challenge)[0] || null
+    ? liveConfig_(ev).challenges.filter(c => c.id === payload.challenge)[0] || null
     : null;
   const tag = challenge ? '_DESAFIO-' + (sanitize_(challenge.title) || challenge.id) : '';
   const name = (isSelfie ? '00_SELFIE_' + guest + '_' + stamp : stamp + '_' + guest + tag) +
@@ -404,19 +405,51 @@ const DEFAULT_REWARDS = [
 /** Situação do envio: 'open', 'soon' (ainda não começou), 'ended' (horário acabou) ou 'closed' (encerrada no painel). */
 function eventStatus_(ev) {
   if (!ev.active) return 'closed';
+  const cfg = liveConfig_(ev);
   const now = Date.now();
-  if (ev.startsAt && now < Date.parse(ev.startsAt)) return 'soon';
-  if (ev.endsAt && now > Date.parse(ev.endsAt)) return 'ended';
+  if (cfg.startsAt && now < Date.parse(cfg.startsAt)) return 'soon';
+  if (cfg.endsAt && now > Date.parse(cfg.endsAt)) return 'ended';
   return 'open';
 }
 
+/**
+ * Liga/desliga de cada recurso da festa. Desligar não apaga a configuração:
+ * ao religar, horário, desafios e recompensas voltam como estavam.
+ * Festas antigas (sem "features") ficam com o comportamento de antes.
+ */
+function eventFeatures_(ev) {
+  const f = ev.features || {};
+  const on = (v, dflt) => (typeof v === 'boolean' ? v : dflt);
+  return {
+    selfie: on(f.selfie, true),
+    schedule: on(f.schedule, !!(ev.startsAt || ev.endsAt)),
+    challenges: on(f.challenges, !!(ev.challenges && ev.challenges.length)),
+    rewards: on(f.rewards, true),
+  };
+}
+
+/** Configuração completa, como foi salva (para o painel). */
 function eventConfig_(ev) {
   return {
+    features: eventFeatures_(ev),
     selfieText: ev.selfieText || SELFIE_PADRAO,
     startsAt: ev.startsAt || '',
     endsAt: ev.endsAt || '',
     challenges: ev.challenges || [],
     rewards: ev.rewards || DEFAULT_REWARDS,
+  };
+}
+
+/** Configuração em vigor (para os convidados): o que está desligado fica vazio. */
+function liveConfig_(ev) {
+  const c = eventConfig_(ev), f = c.features;
+  return {
+    selfie: f.selfie,
+    selfieText: c.selfieText,
+    startsAt: f.schedule ? c.startsAt : '',
+    endsAt: f.schedule ? c.endsAt : '',
+    challenges: f.challenges ? c.challenges : [],
+    rewards: f.rewards ? c.rewards.filter(r => r.kind !== 'desafios' || f.challenges) : [],
   };
 }
 
@@ -459,13 +492,32 @@ function cleanConfig_(cfg) {
     .slice(0, 12)
     .sort((a, b) => (a.kind === b.kind ? a.n - b.n : a.kind === 'fotos' ? -1 : 1));
 
-  const tooMany = rewards.filter(r => r.kind === 'desafios' && r.n > challenges.length)[0];
-  if (tooMany) {
-    throw new Error('A recompensa "' + tooMany.title + '" pede ' + tooMany.n +
-      ' desafios, mas a trilha tem ' + challenges.length + '.');
+  const fin = cfg.features || {};
+  const features = {
+    selfie: fin.selfie !== false,
+    schedule: !!fin.schedule,
+    challenges: !!fin.challenges,
+    rewards: !!fin.rewards,
+  };
+  if (features.schedule && !startsAt && !endsAt) {
+    throw new Error('Horário de envio ligado: preencha o começo, o fim ou os dois (ou desligue).');
+  }
+  if (features.challenges && !challenges.length) {
+    throw new Error('Trilha de desafios ligada: adicione pelo menos um desafio (ou desligue).');
+  }
+  if (features.rewards && !rewards.length) {
+    throw new Error('Recompensas ligadas: adicione pelo menos uma recompensa (ou desligue).');
+  }
+  if (features.rewards && features.challenges) {
+    const tooMany = rewards.filter(r => r.kind === 'desafios' && r.n > challenges.length)[0];
+    if (tooMany) {
+      throw new Error('A recompensa "' + tooMany.title + '" pede ' + tooMany.n +
+        ' desafios, mas a trilha tem ' + challenges.length + '.');
+    }
   }
 
   return {
+    features: features,
     selfieText: str(cfg.selfieText, 120) || SELFIE_PADRAO,
     startsAt: startsAt,
     endsAt: endsAt,
@@ -549,6 +601,7 @@ function publicEvent_(id, ev, baseUrl) {
   return {
     id: id,
     name: ev.name,
+    features: cfg.features,
     selfieText: cfg.selfieText,
     startsAt: cfg.startsAt,
     endsAt: cfg.endsAt,

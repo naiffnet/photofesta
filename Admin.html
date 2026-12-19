@@ -44,8 +44,24 @@
     .linkbox input { margin:0; font-size:.82rem; color:rgba(255,255,255,.8); }
     .hint { color:rgba(255,255,255,.5); font-size:.8rem; margin:12px 0 0; }
     .warnbox { border-color:rgba(212,180,131,.55); }
-    h3 { font:500 .75rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin:26px 0 4px; padding-top:18px; border-top:1px solid rgba(255,255,255,.1); }
+    h3 { font:500 .75rem var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin:0; }
     .hint.top { margin:0 0 12px; }
+    .feat { margin-top:26px; padding-top:18px; border-top:1px solid rgba(255,255,255,.1); }
+    .feat h3 { margin:0; padding:0; border:0; }
+    .feat-h { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+    .feat-off { display:none; margin:0; font-size:.85rem; color:rgba(255,255,255,.45); }
+    .feat.off .feat-body, .feat.off .hint.top { display:none; }
+    .feat.off .feat-off { display:block; }
+    .feat.off h3 { color:rgba(255,255,255,.45); }
+    .switch { display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer; flex:none; font-weight:500; }
+    .switch input { position:absolute; opacity:0; width:1px; height:1px; margin:0; }
+    .switch span { position:relative; width:46px; height:26px; border-radius:999px; background:rgba(255,255,255,.18); transition:background .2s; }
+    .switch span::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; }
+    .switch input:checked + span { background:var(--gold); }
+    .switch input:checked + span::after { transform:translateX(20px); }
+    .switch input:focus-visible + span { outline:2px solid #fff; outline-offset:2px; }
+    .switch em { font-style:normal; font-size:.78rem; min-width:72px; color:rgba(255,255,255,.55); }
+    .switch input:checked ~ em { color:var(--gold); }
     .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
     .pair label { margin-bottom:6px; }
     input[type=datetime-local] { color-scheme:dark; font-size:.95rem; }
@@ -132,31 +148,53 @@
         <small>Ex.: 15 anos da Mariana · Casamento de Ana e Pedro</small>
         <input id="evName" maxlength="80">
       </label>
-      <label>Convite para a selfie
-        <small>Aparece para o convidado na entrada</small>
-        <input id="evSelfie" maxlength="120" value="<?= selfiePadrao ?>">
-      </label>
-
-      <h3>Horário de envio</h3>
-      <p class="hint top">Fora deste horário o site não aceita fotos. Deixe em branco para liberar sem limite.</p>
-      <div class="pair">
-        <label>Começa<input type="datetime-local" id="evStart"></label>
-        <label>Termina<input type="datetime-local" id="evEnd"></label>
+      <div class="feat" data-feat="selfie">
+        <div class="feat-h"><h3>Selfie de entrada</h3><label class="switch"><input type="checkbox" aria-label="Selfie de entrada"><span></span><em></em></label></div>
+        <p class="hint top">Identifica quem tirou as fotos: fica como primeira foto na pasta do convidado.</p>
+        <div class="feat-body">
+          <label>Convite para a selfie
+            <small>Aparece para o convidado na entrada</small>
+            <input id="evSelfie" maxlength="120" value="<?= selfiePadrao ?>">
+          </label>
+        </div>
+        <p class="feat-off">Desligada: o convidado só digita o nome e já começa a fotografar.</p>
       </div>
 
-      <h3>Trilha de desafios</h3>
-      <p class="hint top">O convidado toca no desafio e tira a foto. A foto vai para a pasta dele com o nome do desafio.</p>
-      <div id="chList" class="list"></div>
-      <div class="row">
-        <button class="btn ghost" type="button" id="addCh">+ Desafio</button>
-        <button class="btn ghost" type="button" id="suggestCh">Usar sugestões</button>
+      <div class="feat" data-feat="schedule">
+        <div class="feat-h"><h3>Horário de envio</h3><label class="switch"><input type="checkbox" aria-label="Horário de envio"><span></span><em></em></label></div>
+        <p class="hint top">Fora deste horário o site não aceita fotos. Pode preencher só o começo ou só o fim.</p>
+        <div class="feat-body">
+          <div class="pair">
+            <label>Começa<input type="datetime-local" id="evStart"></label>
+            <label>Termina<input type="datetime-local" id="evEnd"></label>
+          </div>
+        </div>
+        <p class="feat-off">Desligado: fotos liberadas enquanto a festa estiver aberta.</p>
       </div>
 
-      <h3>Recompensas</h3>
-      <p class="hint top">Liberadas por número de fotos enviadas ou de desafios cumpridos. O prêmio aparece na tela do convidado (ex.: "Mostre esta tela no bar e ganhe um drink").</p>
-      <div id="rwList" class="list"></div>
-      <div class="row">
-        <button class="btn ghost" type="button" id="addRw">+ Recompensa</button>
+      <div class="feat" data-feat="challenges">
+        <div class="feat-h"><h3>Trilha de desafios</h3><label class="switch"><input type="checkbox" aria-label="Trilha de desafios"><span></span><em></em></label></div>
+        <p class="hint top">O convidado toca no desafio e tira a foto. A foto vai para a pasta dele com o nome do desafio.</p>
+        <div class="feat-body">
+          <div id="chList" class="list"></div>
+          <div class="row">
+            <button class="btn ghost" type="button" id="addCh">+ Desafio</button>
+            <button class="btn ghost" type="button" id="suggestCh">Usar sugestões</button>
+          </div>
+        </div>
+        <p class="feat-off">Desligada: a trilha não aparece para o convidado.</p>
+      </div>
+
+      <div class="feat" data-feat="rewards">
+        <div class="feat-h"><h3>Recompensas</h3><label class="switch"><input type="checkbox" aria-label="Recompensas"><span></span><em></em></label></div>
+        <p class="hint top">Liberadas por número de fotos enviadas ou de desafios cumpridos. O prêmio aparece na tela do convidado (ex.: "Mostre esta tela no bar e ganhe um drink").</p>
+        <div class="feat-body">
+          <div id="rwList" class="list"></div>
+          <div class="row">
+            <button class="btn ghost" type="button" id="addRw">+ Recompensa</button>
+          </div>
+        </div>
+        <p class="feat-off">Desligadas: o convidado vê só o contador de fotos.</p>
       </div>
 
       <div class="actions">
@@ -391,8 +429,31 @@
   const fromLocalInput = v => v ? new Date(v).toISOString() : '';
   const fmt = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+  // ---------- Liga/desliga de cada recurso ----------
+  const FEATS = ['selfie', 'schedule', 'challenges', 'rewards'];
+  const NEW_FEATS = { selfie: true, schedule: false, challenges: false, rewards: true };
+  const featBox = k => document.querySelector('.feat[data-feat="' + k + '"]');
+  function setFeat(k, on) {
+    const box = featBox(k);
+    box.querySelector('.switch input').checked = on;
+    box.querySelector('.switch em').textContent = on ? 'Ligado' : 'Desligado';
+    box.classList.toggle('off', !on);
+  }
+  const getFeat = k => featBox(k).querySelector('.switch input').checked;
+  FEATS.forEach(k => featBox(k).querySelector('.switch input').addEventListener('change', e => {
+    const on = e.target.checked;
+    setFeat(k, on);
+    if (!on) return;
+    // Ao ligar algo vazio, já deixa um ponto de partida.
+    if (k === 'challenges' && !$('chList').querySelector('.item')) addChallenge().focus();
+    if (k === 'rewards' && !$('rwList').querySelector('.item')) DEFAULT_REWARDS.forEach(addReward);
+    if (k === 'schedule' && !$('evStart').value && !$('evEnd').value) $('evEnd').focus();
+  }));
+
   function fillEditor(ev) {
     editingId = ev ? ev.id : null;
+    const f = (ev && ev.features) || NEW_FEATS;
+    FEATS.forEach(k => setFeat(k, !!f[k]));
     $('evName').value = ev ? ev.name : '';
     $('evSelfie').value = ev ? ev.selfieText : SELFIE_DEFAULT;
     $('evStart').value = toLocalInput(ev && ev.startsAt);
@@ -412,6 +473,7 @@
   function readEditor() {
     return {
       name: $('evName').value.trim(),
+      features: Object.fromEntries(FEATS.map(k => [k, getFeat(k)])),
       selfieText: $('evSelfie').value,
       startsAt: fromLocalInput($('evStart').value),
       endsAt: fromLocalInput($('evEnd').value),
@@ -486,9 +548,12 @@
       const st = STATUS[ev.status] || STATUS[ev.active ? 'open' : 'closed'];
       b.appendChild(el('span', { className: 'tag ' + st[0], textContent: st[1] }));
       const parts = ['Criada em ' + new Date(ev.created).toLocaleDateString('pt-BR')];
-      if (ev.startsAt || ev.endsAt) parts.push('Envio: ' + (ev.startsAt ? fmt(ev.startsAt) : '…') + ' → ' + (ev.endsAt ? fmt(ev.endsAt) : '…'));
+      const fe = ev.features || {};
+      if (fe.schedule) parts.push('Envio: ' + (ev.startsAt ? fmt(ev.startsAt) : '…') + ' → ' + (ev.endsAt ? fmt(ev.endsAt) : '…'));
       const nc = (ev.challenges || []).length, nr = (ev.rewards || []).length;
-      parts.push(nc + (nc === 1 ? ' desafio' : ' desafios') + ' · ' + nr + (nr === 1 ? ' recompensa' : ' recompensas'));
+      if (fe.challenges) parts.push(nc + (nc === 1 ? ' desafio' : ' desafios'));
+      if (fe.rewards) parts.push(nr + (nr === 1 ? ' recompensa' : ' recompensas'));
+      if (!fe.selfie) parts.push('sem selfie');
       const meta = el('div', { className: 'meta', textContent: parts.join(' · ') });
       const row = el('div', { className: 'row' });
       row.style.marginTop = '0';
