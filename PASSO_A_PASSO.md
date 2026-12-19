@@ -24,7 +24,7 @@ E depois, em **script.google.com → Implantar → Gerenciar implantações → 
 
 ## Como usar em cada festa
 
-1. Abra o seu link do painel (`https://script.google.com/macros/s/.../exec?admin=1`) e entre com sua senha.
+1. Abra o painel em **https://naiffnet.github.io/photofesta/admin** (atalho para `https://script.google.com/macros/s/.../exec?admin=1`) e entre com sua senha.
 2. Digite o **nome da festa** (ex.: *15 anos da Mariana*) e personalize a frase da selfie se quiser.
 3. Clique em **Criar festa e gerar QR Code**.
 4. Clique em **Baixar cartão**, imprima e coloque nas mesas.

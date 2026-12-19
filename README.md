@@ -2,7 +2,16 @@
 
 **Álbum colaborativo de festas, direto no seu Google Drive.** Os convidados leem um QR Code, tiram fotos pelo celular e elas caem numa pasta organizada por participante. Sem aplicativo, sem conta Google para o convidado e sem custo.
 
-**Site dos convidados:** https://naiffnet.github.io/photofesta/
+**Site dos convidados:** https://naiffnet.github.io/photofesta/<br>
+**Painel do organizador:** https://naiffnet.github.io/photofesta/admin (atalho para o `…/exec?admin=1` do Apps Script)
+
+## Criando uma festa
+
+1. Abra o **painel** (link acima). No primeiro acesso, crie a senha de administrador. Depois disso, é só entrar com ela.
+2. Uma única vez, em **Site dos convidados**, salve `https://naiffnet.github.io/photofesta/`.
+3. Em **Nova festa**, preencha o nome (ex.: *15 anos da Mariana*) e, se quiser, mude a frase da selfie. Em seguida, clique em **Criar festa e gerar QR Code**.
+4. **Baixe o cartão** com o QR Code para imprimir ou **copie o link** para mandar por WhatsApp.
+5. No fim da festa, clique em **Encerrar envios**. Dá para reabrir quando quiser.
 
 ---
 
