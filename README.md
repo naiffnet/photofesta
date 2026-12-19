@@ -22,6 +22,7 @@
 | **Horário de envio** | O site só aceita fotos entre o **começo** e o **fim**. Dá para preencher só um dos dois. | As fotos são aceitas enquanto a festa estiver aberta. | Desligado |
 | **Trilha de desafios** | Aparece uma lista numerada de momentos para fotografar. Você digita os desafios ou escolhe o **tipo de festa** e marca as sugestões que quiser (12 por tipo: Chá de bebê, Bebê 1º aninho, Infantil, Adolescente, 15 anos, 18 anos, Aniversário jovem, Aniversário adulto, Casamento, Formatura, Corporativo, Festa em geral). Dá para misturar com desafios criados por você (até 20). | A trilha não aparece para o convidado. | Desligado |
 | **Recompensas** | São liberadas com N fotos ou N desafios e podem ter um prêmio opcional (ex.: *"Mostre esta tela no bar e ganhe um drink"*). | O convidado vê só o contador de fotos. | Ligado, com 3 recompensas prontas |
+| **Melhor foto da festa** | Cada participante indica a sua melhor foto (⭐). No horário que você define, abre a votação: qualquer convidado vota de 1 a 5 estrelas, sem saber quem tirou. | Sem indicação nem votação. | Desligado |
 
 - **Desligar não apaga nada.** Ao religar, o horário, os desafios e as recompensas voltam como estavam.
 - **Ligar algo vazio já deixa um ponto de partida**: a trilha ganha um desafio em branco, e as recompensas ganham as 3 padrão.
@@ -41,6 +42,14 @@
 
 Com o horário ligado, o site avisa quando o envio abre (e recarrega sozinho na hora) e mostra até quando dá para enviar. Na última hora, mostra a contagem regressiva.
 
+## Votação da melhor foto
+
+1. **Indicação.** Com a votação ligada, cada foto enviada ganha uma estrela ☆. O participante toca na estrela da foto que acha a melhor. Só vale uma por pessoa, e dá para trocar até a votação abrir. Uma cópia reduzida vai para a pasta `Votação - melhor foto` da festa.
+2. **Votação.** No horário definido no painel, a votação abre sozinha. No painel, o botão **Votação** da festa mostra o **QR Code da votação**, que pode ser projetado ou colocado nas mesas. Qualquer convidado pode votar, mesmo quem não tirou fotos. As fotos aparecem em carrossel: uma por tela, horizontal ou vertical, em ordem embaralhada. Embaixo, numa faixa transparente, ficam as 5 estrelas. Ninguém vê quem tirou a foto, e ninguém consegue votar na própria foto.
+3. **Resultado.** Ao fechar, o mesmo link mostra o ranking, da foto mais votada (no topo) para a menos votada. A ordem é pela média de estrelas, e o empate fica com quem tem mais votos. No painel, o ranking mostra também o nome de quem tirou cada foto.
+
+Cada celular tem um voto por foto e pode mudar a nota enquanto a votação estiver aberta. Os votos ficam no arquivo `votacao.json`, dentro da pasta da festa.
+
 ## Como fica no Google Drive
 
 ```text
@@ -52,6 +61,8 @@ Foto Festa/                         ← pasta principal (criada sozinha)
       2026-12-19_21-40-02_Ana-Souza_DESAFIO-O-brinde_k3m9.jpg   ← foto de desafio
     Bruno/
     Ana Souza (2)/                  ← mesmo nome, outra pessoa
+    Votação - melhor foto/          ← cópias das fotos indicadas (se a votação estiver ligada)
+    votacao.json                    ← indicações e votos
 ```
 
 O celular lembra qual é a pasta do participante. Assim, todas as fotos de uma pessoa ficam juntas, mesmo que ela envie em vários momentos da festa.
@@ -59,7 +70,8 @@ O celular lembra qual é a pasta do participante. Assim, todas as fotos de uma p
 ## Recursos
 
 - **Várias festas**, cada uma com pasta própria, QR Code exclusivo, edição a qualquer momento, encerrar/reabrir e excluir.
-- **Liga/desliga por festa** para a selfie de entrada, o horário de envio, a trilha de desafios e as recompensas.
+- **Liga/desliga por festa** para a selfie de entrada, o horário de envio, a trilha de desafios, as recompensas e a votação.
+- **Votação da melhor foto** com QR Code próprio, carrossel com estrelas, voto anônimo e ranking.
 - **Horário de envio** por festa: agendada (o site avisa quando abre e recarrega sozinho), aberta ou encerrada.
 - **Trilha de desafios** e **recompensas** configuráveis pelo painel, com comemoração na tela e prêmio opcional.
 - **Cartão com QR Code** pronto para imprimir (1200×1700 px), gerado pelo painel.
@@ -83,6 +95,7 @@ flowchart LR
 | Parte | Onde roda | O que faz |
 |---|---|---|
 | `docs/index.html` | GitHub Pages | Tela dos convidados. Busca os dados da festa e envia as fotos ao Apps Script com `fetch`. |
+| `docs/votar/index.html` | GitHub Pages | Votação da melhor foto: carrossel com estrelas e, no fim, o ranking. |
 | `Code.gs` | Google Apps Script | Recebe as fotos (`doPost`), cria as pastas no Drive, responde à API (`?api=event`) e atende o painel. |
 | `Admin.html` | Google Apps Script | Painel do organizador: criar, editar e excluir festas, horário, desafios, recompensas e QR Codes. |
 
@@ -98,6 +111,7 @@ Admin.html            painel do organizador
 appsscript.json       manifesto do Apps Script (executa como você, acesso anônimo)
 docs/                 site dos convidados publicado no GitHub Pages
   index.html
+  votar/index.html    página da votação da melhor foto
 PASSO_A_PASSO.md      guia rápido de uso
 opcoes-de-fundo.html  protótipo das opções visuais de fundo (não é publicado)
 package.json          scripts do clasp (push/deploy)

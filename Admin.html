@@ -85,6 +85,22 @@
     .sug:hover { border-color:var(--gold); }
     .sug.on { background:var(--gold); border-color:var(--gold); color:#111; font-weight:500; }
     .sug.on::before { content:"✓ "; color:#111; }
+    .pair label small { display:inline; margin-left:6px; }
+    .vstatus { margin:10px 0 14px; color:rgba(255,255,255,.75); font-size:.9rem; line-height:1.5; }
+    .vqr { margin-bottom:6px; }
+    .vqr summary { cursor:pointer; color:var(--gold); font-size:.88rem; margin-bottom:10px; }
+    .vqr img { width:100%; border-radius:10px; background:#fff; min-height:120px; display:block; }
+    .rank-h { margin:18px 0 10px; }
+    .rank { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+    .rank li { display:flex; align-items:center; gap:14px; padding:10px; border:1px solid rgba(255,255,255,.12); border-radius:14px; }
+    .rank li:first-child { border-color:var(--gold); background:rgba(212,180,131,.1); }
+    .rank .pos { flex:none; width:34px; text-align:center; font:italic 500 1.6rem var(--serif); color:var(--gold); }
+    .rank .th { flex:none; width:84px; height:84px; border-radius:10px; background:rgba(255,255,255,.08) center/cover no-repeat; }
+    .rank .who { flex:1; min-width:0; }
+    .rank .who b { display:block; font:500 1rem var(--sans); }
+    .rank .who span { display:block; font-size:.82rem; color:rgba(255,255,255,.6); margin-top:3px; }
+    .rank .who .stars { display:inline; color:var(--gold); letter-spacing:2px; }
+    .rank .th:hover { cursor:zoom-in; }
     .x { flex:none; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:none; color:#fff; cursor:pointer; font-size:1rem; line-height:1; align-self:center; }
     .x:hover { border-color:var(--err); color:var(--err); }
     .empty-list { color:rgba(255,255,255,.45); font-size:.85rem; padding:6px 2px; }
@@ -213,6 +229,18 @@
         <p class="feat-off">Desligadas: o convidado vê só o contador de fotos.</p>
       </div>
 
+      <div class="feat" data-feat="voting">
+        <div class="feat-h"><h3>Melhor foto da festa</h3><label class="switch"><input type="checkbox" aria-label="Votação da melhor foto"><span></span><em></em></label></div>
+        <p class="hint top">Cada participante indica a sua melhor foto (⭐). No horário escolhido abre a votação: qualquer convidado vota pelo celular com 1 a 5 estrelas, sem saber quem tirou. A votação tem um QR Code próprio (botão "Votação" na lista).</p>
+        <div class="feat-body">
+          <div class="pair">
+            <label>Votação abre<input type="datetime-local" id="evVoteStart"></label>
+            <label>Votação fecha<small>opcional</small><input type="datetime-local" id="evVoteEnd"></label>
+          </div>
+        </div>
+        <p class="feat-off">Desligada: sem indicação nem votação.</p>
+      </div>
+
       <div class="actions">
         <button class="btn" id="createBtn">Criar festa e gerar QR Code</button>
         <button class="btn ghost hidden" id="cancelEdit" type="button">Cancelar edição</button>
@@ -232,6 +260,23 @@
         <a class="btn ghost" id="folderBtn" target="_blank" rel="noopener">Abrir pasta no Drive</a>
       </div>
       <p class="hint">Dica: se estiver no iPhone/Safari, você também pode tocar e segurar na imagem acima e escolher "Salvar em Fotos".</p>
+    </section>
+
+    <section class="card hidden" id="votingCard">
+      <div class="feat-h"><h2 id="vTitle" style="margin:0">Melhor foto da festa</h2>
+        <button class="btn ghost" type="button" id="vRefresh">Atualizar</button></div>
+      <p class="vstatus" id="vStatus"></p>
+      <details class="vqr">
+        <summary>QR Code da votação</summary>
+        <img id="vQr" alt="Cartão com o QR Code da votação">
+        <div class="linkbox">
+          <input id="vLink" readonly aria-label="Link da votação">
+          <button class="btn ghost" id="vCopy" type="button">Copiar link</button>
+        </div>
+        <div class="row"><a class="btn ghost" id="vDl" target="_self" download="qrcode-votacao.png">Baixar cartão da votação</a></div>
+      </details>
+      <h3 class="rank-h">Ranking</h3>
+      <ol class="rank" id="vRank"></ol>
     </section>
 
     <section class="card">
@@ -533,8 +578,8 @@
   const fmt = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
   // ---------- Liga/desliga de cada recurso ----------
-  const FEATS = ['selfie', 'schedule', 'challenges', 'rewards'];
-  const NEW_FEATS = { selfie: true, schedule: false, challenges: false, rewards: true };
+  const FEATS = ['selfie', 'schedule', 'challenges', 'rewards', 'voting'];
+  const NEW_FEATS = { selfie: true, schedule: false, challenges: false, rewards: true, voting: false };
   const featBox = k => document.querySelector('.feat[data-feat="' + k + '"]');
   function setFeat(k, on) {
     const box = featBox(k);
@@ -551,6 +596,7 @@
     if (k === 'challenges' && !$('chList').querySelector('.item')) addChallenge().focus();
     if (k === 'rewards' && !$('rwList').querySelector('.item')) DEFAULT_REWARDS.forEach(addReward);
     if (k === 'schedule' && !$('evStart').value && !$('evEnd').value) $('evEnd').focus();
+    if (k === 'voting' && !$('evVoteStart').value) $('evVoteStart').focus();
   }));
 
   function fillEditor(ev) {
@@ -561,6 +607,8 @@
     $('evSelfie').value = ev ? ev.selfieText : SELFIE_DEFAULT;
     $('evStart').value = toLocalInput(ev && ev.startsAt);
     $('evEnd').value = toLocalInput(ev && ev.endsAt);
+    $('evVoteStart').value = toLocalInput(ev && ev.votingStart);
+    $('evVoteEnd').value = toLocalInput(ev && ev.votingEnd);
     $('chList').innerHTML = ''; $('rwList').innerHTML = '';
     $('presetCh').value = '';
     msg($('chMsg'), '');
@@ -580,6 +628,8 @@
       name: $('evName').value.trim(),
       features: Object.fromEntries(FEATS.map(k => [k, getFeat(k)])),
       selfieText: $('evSelfie').value,
+      votingStart: fromLocalInput($('evVoteStart').value),
+      votingEnd: fromLocalInput($('evVoteEnd').value),
       startsAt: fromLocalInput($('evStart').value),
       endsAt: fromLocalInput($('evEnd').value),
       challenges: [...$('chList').querySelectorAll('.item input')].map(i => ({ id: i.dataset.id, title: i.value })),
@@ -614,6 +664,7 @@
   fillEditor(null);
 
   async function showResult(ev) {
+    $('votingCard').classList.add('hidden'); votingEv = null;
     $('result').classList.remove('hidden');
     $('resTitle').textContent = 'QR Code · ' + ev.name;
     $('resLink').value = ev.link;
@@ -659,6 +710,7 @@
       if (fe.challenges) parts.push(nc + (nc === 1 ? ' desafio' : ' desafios'));
       if (fe.rewards) parts.push(nr + (nr === 1 ? ' recompensa' : ' recompensas'));
       if (!fe.selfie) parts.push('sem selfie');
+      if (fe.voting && ev.votingStart) parts.push('votação ' + ({ nominating: 'abre ' + fmt(ev.votingStart), open: 'aberta agora', closed: 'encerrada' }[ev.votingStatus] || ''));
       const meta = el('div', { className: 'meta', textContent: parts.join(' · ') });
       const row = el('div', { className: 'row' });
       row.style.marginTop = '0';
@@ -680,11 +732,71 @@
         } catch (e) { alert(e.message); del.disabled = false; }
       });
       del.classList.add('danger');
-      row.append(button('QR Code', () => showResult(ev)), edit, folder, toggle, del);
+      row.append(button('QR Code', () => showResult(ev)), edit);
+      if (fe.voting) row.append(button('Votação', () => showVoting(ev)));
+      row.append(folder, toggle, del);
       li.append(b, meta, row);
       ul.appendChild(li);
     }
   }
+
+  // ---------- Votação da melhor foto ----------
+  let votingEv = null;
+  const STATUS_TXT = {
+    off: 'Votação desligada para esta festa.',
+    nominating: 'Recebendo indicações: cada participante escolhe a sua melhor foto (⭐) no celular. A votação abre em ',
+    open: 'Votação aberta agora. Mostre o QR Code da votação para os convidados.',
+    closed: 'Votação encerrada. Este é o resultado final.',
+  };
+  const starsTxt = avg => '★'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
+
+  async function showVoting(ev) {
+    votingEv = ev;
+    $('result').classList.add('hidden');
+    const card = $('votingCard');
+    card.classList.remove('hidden');
+    $('vTitle').textContent = 'Melhor foto · ' + ev.name;
+    $('vStatus').textContent = 'Carregando…';
+    $('vRank').innerHTML = '';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('vLink').value = ev.voteLink;
+    $('vQr').removeAttribute('src');
+    drawCard(ev.name, ev.voteLink, CARD_VOTE).then(r => {
+      if (votingEv !== ev) return;
+      $('vQr').src = r.dataUrl;
+      $('vDl').href = r.blobUrl || r.dataUrl;
+      $('vDl').download = 'votacao-' + ev.name.replace(/[^\w-]+/g, '-').toLowerCase() + '.png';
+    });
+    try {
+      const v = await run('getVoting', senha, ev.id);
+      if (votingEv !== ev) return;
+      let s = STATUS_TXT[v.status] || '';
+      if (v.status === 'nominating') s += fmt(v.start) + '.';
+      if (v.status === 'open' && v.end) s += ' Fecha em ' + fmt(v.end) + '.';
+      s += ' ' + v.ranking.length + (v.ranking.length === 1 ? ' foto indicada' : ' fotos indicadas') +
+        ', ' + v.voters + (v.voters === 1 ? ' pessoa votou.' : ' pessoas votaram.');
+      $('vStatus').textContent = s;
+      const ol = $('vRank');
+      if (!v.ranking.length) ol.appendChild(el('li', { className: 'empty-list', textContent: 'Nenhuma foto indicada ainda.' }));
+      v.ranking.forEach(r => {
+        const th = el('div', { className: 'th', title: 'Ver foto' });
+        const who = el('div', { className: 'who' },
+          el('b', { textContent: r.guest }),
+          el('span', { innerHTML: '<span class="stars">' + starsTxt(r.avg) + '</span> ' +
+            (r.count ? r.avg.toFixed(1).replace('.', ',') + ' · ' + r.count + (r.count === 1 ? ' voto' : ' votos') : 'sem votos') }));
+        ol.appendChild(el('li', {}, el('span', { className: 'pos', textContent: r.pos + 'º' }), th, who));
+        run('getVotePhoto', senha, ev.id, r.id).then(p => {
+          const url = 'data:' + p.mime + ';base64,' + p.data;
+          th.style.backgroundImage = 'url("' + url + '")';
+          th.onclick = () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + url + '" style="width:100%;height:100vh;object-fit:contain">'); };
+        }).catch(() => {});
+      });
+    } catch (e) {
+      $('vStatus').textContent = e.message;
+    }
+  }
+  $('vRefresh').onclick = () => votingEv && showVoting(votingEv);
+  $('vCopy').onclick = () => { $('vLink').select(); navigator.clipboard && navigator.clipboard.writeText($('vLink').value); $('vCopy').textContent = 'Copiado!'; setTimeout(() => { $('vCopy').textContent = 'Copiar link'; }, 1500); };
 
   function button(text, onclick) {
     const b = document.createElement('button');
@@ -703,7 +815,11 @@
     });
   }
 
-  async function drawCard(name, link) {
+  const CARD_GUEST = ['Aponte a câmera do seu celular', 'Tire sua selfie de entrada e registre os melhores momentos.', 'Suas fotos vão direto para o álbum da festa.'];
+  const CARD_VOTE = ['Vote na melhor foto da festa', 'Aponte a câmera do seu celular e dê de 1 a 5 estrelas', 'para cada foto. Quem tirou fica em segredo.'];
+
+  async function drawCard(name, link, lines) {
+    lines = lines || CARD_GUEST;
     const W = 1200, H = 1700, TOP = 620;
     try { await Promise.all([document.fonts.load('italic 500 90px "Cormorant Garamond"'), document.fonts.load('500 30px Inter')]); } catch (_) {}
     const c = document.createElement('canvas');
@@ -751,11 +867,11 @@
 
     g.fillStyle = '#16161a';
     g.font = '500 40px Inter, sans-serif';
-    g.fillText('Aponte a câmera do seu celular', W / 2, py + size + 120);
+    g.fillText(lines[0], W / 2, py + size + 120);
     g.fillStyle = '#6b6b73';
     g.font = '400 32px Inter, sans-serif';
-    g.fillText('Tire sua selfie de entrada e registre os melhores momentos.', W / 2, py + size + 172);
-    g.fillText('Suas fotos vão direto para o álbum da festa.', W / 2, py + size + 216);
+    g.fillText(lines[1], W / 2, py + size + 172);
+    g.fillText(lines[2], W / 2, py + size + 216);
 
     const dataUrl = c.toDataURL('image/png');
     const blob = await new Promise(res => c.toBlob(res, 'image/png'));
