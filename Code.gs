@@ -115,6 +115,7 @@ function doPost(e) {
     if (body.action === 'upload') return json_(uploadPhoto(body));
     if (body.action === 'nominate') return json_(nominatePhoto_(body));
     if (body.action === 'vote') return json_(castVote_(body));
+    if (body.action === 'delete') return json_(deletePhoto_(body));
     throw new Error('Ação inválida.');
   } catch (err) {
     return json_({ ok: false, error: (err && err.message) || 'Erro ao enviar.' });
@@ -279,6 +280,53 @@ function myPhotos_(id, ev, folderId) {
   out.sort((a, b) => (a.at < b.at ? 1 : -1));
   const cand = (readVotes_(ev).data.candidates || {})[folder.getId()];
   return { ok: true, photos: out.slice(0, 300), best: cand ? cand.orig : '' };
+}
+
+/**
+ * O participante exclui uma foto que ele mesmo enviou. Ela vai para a lixeira do Drive
+ * (o organizador ainda consegue recuperar). Se era a foto dele na votação, sai da votação
+ * junto com os votos. Devolve quantas fotos sobraram e quais desafios ainda têm foto,
+ * para o celular recalcular a contagem, a trilha e as recompensas.
+ */
+function deletePhoto_(body) {
+  const ev = getEvent_(body.event);
+  if (!ev) throw new Error('Festa não encontrada.');
+  const folder = guestFolder_(ev, body.folderId);
+  const folderId = folder.getId();
+  const fileId = String(body.fileId || '');
+  let file;
+  try { file = DriveApp.getFileById(fileId); } catch (_) { throw new Error('Foto não encontrada.'); }
+  if (!isInFolder_(file, folderId) || file.getName().indexOf('00_SELFIE') === 0) {
+    throw new Error('Só dá para excluir uma foto que você enviou.');
+  }
+  if (!file.isTrashed()) file.setTrashed(true);
+
+  const cand = (readVotes_(ev).data.candidates || {})[folderId];
+  if (cand && cand.orig === fileId) {
+    updateVotes_(body.event, ev, data => {
+      const c = data.candidates[folderId];
+      if (!c || c.orig !== fileId) return;
+      try { DriveApp.getFileById(c.copy).setTrashed(true); } catch (_) {}
+      Object.keys(data.votes).forEach(v => { delete data.votes[v][c.copy]; });
+      delete data.candidates[folderId];
+    });
+  }
+
+  // O que sobrou na pasta (o Drive pode demorar a tirar da lista a foto que foi para a lixeira).
+  const challenges = liveConfig_(ev).challenges;
+  const left = {};
+  let photos = 0;
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    const name = f.getName();
+    if (f.getId() === fileId || f.isTrashed() || name.indexOf('00_SELFIE') === 0 || !/^image\//.test(f.getMimeType())) continue;
+    photos++;
+    challenges.forEach(c => {
+      if (name.indexOf('_DESAFIO-' + (sanitize_(c.title) || c.id) + '_') >= 0) left[c.id] = true;
+    });
+  }
+  return { ok: true, photos: photos, challenges: Object.keys(left) };
 }
 
 /** Miniatura de uma foto do próprio participante. */

@@ -131,6 +131,10 @@
     .wall.picking .print.ok::after { content:"☆ Toque para escolher"; position:absolute; top:10px; left:10px; right:10px; padding:5px 8px; border-radius:99px; background:rgba(0,0,0,.6); color:#fff; font:500 .66rem var(--sans); text-align:center; }
     .print.best { outline:3px solid var(--gold) !important; outline-offset:2px; }
     .print.best::after, .wall.picking .print.best::after { content:"★ Sua foto na votação"; position:absolute; top:10px; left:10px; right:10px; padding:5px 8px; border-radius:99px; background:var(--gold); color:#111; font:600 .66rem var(--sans); text-align:center; }
+    .del { position:absolute; right:4px; bottom:1px; z-index:2; width:24px; height:22px; padding:0; border:0; border-radius:6px; background:none; color:#999; display:grid; place-items:center; cursor:pointer; }
+    .del svg { width:15px; height:15px; }
+    .del:active { background:#e4e4e4; color:#c0392b; }
+    .print.ok figcaption { right:30px; }
     .empty { grid-column:1/-1; text-align:center; color:rgba(255,255,255,.55); font-size:.9rem; padding:30px 10px; border:1px dashed rgba(255,255,255,.2); border-radius:16px; }
 
     /* Ícones no alcance do polegar */
@@ -774,9 +778,50 @@
 
   function addMine(id, img) {
     if (!id || mine.some(m => m.id === id)) return;
-    mine.push({ id, img, node: img && img.closest('figure') });
+    const m = { id, img, node: img && img.closest('figure') };
+    mine.push(m);
+    addDel(m);
     renderPick();
     paintWall();
+  }
+
+  // ---------- Excluir uma foto já enviada ----------
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+  function addDel(m) {
+    if (!m.node || m.node.querySelector('.del')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'del';
+    b.setAttribute('aria-label', 'Excluir esta foto');
+    b.innerHTML = TRASH;
+    b.addEventListener('click', e => { e.stopPropagation(); removeMine(m); });
+    m.node.appendChild(b);
+  }
+
+  async function removeMine(m) {
+    const isBest = store.get('best') === m.id;
+    if (!confirm(isBest ? 'Excluir esta foto? Ela também sai da votação da melhor foto, com os votos que recebeu.' : 'Excluir esta foto do álbum da festa?')) return;
+    m.node.classList.add('busy');
+    try {
+      const res = await callServer({ action: 'delete', event: EVENT, folderId: store.get('folder') || '', fileId: m.id });
+      mine.splice(mine.indexOf(m), 1);
+      delete thumbCache[m.id];
+      m.node.remove();
+      if (isBest) store.set('best', '');
+      // A contagem, a trilha e as recompensas seguem o que ficou no álbum.
+      sent = res.photos; store.set('sent', sent);
+      const keep = new Set(res.challenges || []);
+      for (const id of [...done]) if (!keep.has(id)) done.delete(id);
+      saveSet('done', done);
+      renderTrail();
+      renderScore(false);
+      renderPick();
+      renderVote();
+      toast('Foto excluída.');
+    } catch (err) {
+      m.node.classList.remove('busy');
+      toast(err.message || 'Não deu para excluir. Tente de novo.');
+    }
   }
 
   let mineLoaded = false;
@@ -803,7 +848,9 @@
         node.append(img, cap);
         $('wall').appendChild(node);
         if (lazy) lazy.observe(img); else thumb(p.id).then(u => { img.src = u; }).catch(() => {});
-        mine.push({ id: p.id, img, node });
+        const m = { id: p.id, img, node };
+        mine.push(m);
+        addDel(m);
       }
       // Se o celular perdeu a contagem, usa o que está no álbum.
       if (res.photos.length > sent) { sent = res.photos.length; store.set('sent', sent); renderScore(false); }

@@ -50,6 +50,14 @@ Com o horário ligado, o site avisa quando o envio abre (e recarrega sozinho na 
 
 Cada celular tem um voto por foto e pode mudar a nota enquanto a votação estiver aberta. Os votos ficam no arquivo `votacao.json`, dentro da pasta da festa, e a cópia de cada foto escolhida fica na pasta `Votação - melhor foto`.
 
+## Excluir uma foto já enviada
+
+Em **Suas fotos**, cada foto enviada tem uma lixeira 🗑 no canto de baixo. O site pede confirmação e então a foto sai do álbum. No Drive, ela vai para a lixeira, e o organizador ainda consegue recuperar.
+
+- Só dá para excluir as próprias fotos. A selfie de entrada não aparece ali e não pode ser excluída.
+- Se era a foto escolhida para a votação, ela sai da votação junto com os votos que recebeu. Durante a contagem, dá para escolher outra.
+- O contador, a trilha de desafios e as recompensas são recalculados pelo que ficou no álbum. Assim, ninguém envia e apaga só para ganhar recompensa.
+
 ## Se o fotógrafo sair e voltar
 
 O celular guarda o código da pasta do participante. Se a pessoa fechar o site, perder a conexão ou o celular reiniciar, é só abrir o link de novo, **no mesmo celular e navegador**. As fotos que ela já enviou voltam para a tela em miniatura, e o contador também volta. Ela pode escolher qualquer uma delas para a votação, mesmo que o envio de fotos já tenha sido encerrado.
