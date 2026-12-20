@@ -127,10 +127,14 @@
     .pk.on { outline:3px solid var(--gold); outline-offset:-3px; }
     .pk.on::after { content:"★"; position:absolute; top:6px; right:6px; width:26px; height:26px; border-radius:50%; background:var(--gold); color:#111; display:grid; place-items:center; font-size:.9rem; }
     .pk.busy, .print.busy { opacity:.5; }
-    .wall.picking .print.ok { cursor:pointer; outline:2px dashed rgba(212,180,131,.7); outline-offset:2px; }
-    .wall.picking .print.ok::after { content:"☆ Toque para escolher"; position:absolute; top:10px; left:10px; right:10px; padding:5px 8px; border-radius:99px; background:rgba(0,0,0,.6); color:#fff; font:500 .66rem var(--sans); text-align:center; }
+    /* Estrela no canto: a foto escolhida para a votação */
+    .star { position:absolute; top:10px; right:10px; z-index:2; width:36px; height:36px; padding:0; border:1.5px solid rgba(255,255,255,.85); border-radius:50%;
+      background:rgba(0,0,0,.5); color:#fff; font-size:1.15rem; line-height:1; display:none; place-items:center; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+    .wall.choosing .print.ok .star, .print.best .star { display:grid; }
+    .star:active { transform:scale(.9); }
+    .star[disabled] { cursor:default; }
     .print.best { outline:3px solid var(--gold) !important; outline-offset:2px; }
-    .print.best::after, .wall.picking .print.best::after { content:"★ Sua foto na votação"; position:absolute; top:10px; left:10px; right:10px; padding:5px 8px; border-radius:99px; background:var(--gold); color:#111; font:600 .66rem var(--sans); text-align:center; }
+    .print.best .star { background:var(--gold); border-color:var(--gold); color:#111; animation:pop .5s; }
     .del { position:absolute; right:4px; bottom:1px; z-index:2; width:24px; height:22px; padding:0; border:0; border-radius:6px; background:none; color:#999; display:grid; place-items:center; cursor:pointer; }
     .del svg { width:15px; height:15px; }
     .del:active { background:#e4e4e4; color:#c0392b; }
@@ -215,7 +219,7 @@
     .modal p { margin:0 0 18px; color:rgba(255,255,255,.8); line-height:1.5; }
     .modal .prize { padding:12px 14px; border-radius:14px; background:rgba(212,180,131,.16); color:#f3e3c6; font-weight:500; margin-bottom:18px; }
 
-    .print .chip { position:absolute; left:10px; top:10px; max-width:calc(100% - 20px); padding:3px 8px; border-radius:999px; background:rgba(17,17,17,.78); color:var(--gold);
+    .print .chip { position:absolute; left:10px; top:10px; max-width:calc(100% - 62px); padding:3px 8px; border-radius:999px; background:rgba(17,17,17,.78); color:var(--gold);
       font:600 .6rem var(--sans); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
@@ -789,6 +793,14 @@
   const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
   function addDel(m) {
     if (!m.node || m.node.querySelector('.del')) return;
+    // Estrela no canto: toque para escolher esta como a sua melhor foto (vai para a votação).
+    const s = document.createElement('button');
+    s.type = 'button';
+    s.className = 'star';
+    s.textContent = '☆';
+    s.setAttribute('aria-label', 'Escolher como minha melhor foto');
+    s.addEventListener('click', e => { e.stopPropagation(); nominate(m.id, m.node); });
+    m.node.appendChild(s);
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'del';
@@ -893,12 +905,13 @@
     if (phase === 'waiting') {
       $('voteHead').textContent = 'Vem aí: a melhor foto da festa ⭐';
       $('voteTxt').textContent = (v.start ? 'Às ' + hm(new Date(Date.parse(v.start) - v.pick * 60000).toISOString()) + ', v' : 'Quando o organizador começar, v') +
-        'ocê terá ' + v.pick + (v.pick === 1 ? ' minuto' : ' minutos') + ' para escolher a sua melhor foto. Deixe esta página aberta.';
+        'ocê terá ' + v.pick + (v.pick === 1 ? ' minuto' : ' minutos') + ' para escolher a sua melhor foto. Deixe esta página aberta.' +
+        (best ? ' Sua melhor foto já está marcada com ★, e dá para trocar.' : hasPhotos ? ' Já dá para escolher: toque na ☆ no canto da foto.' : '');
     } else if (phase === 'nominating') {
       $('voteHead').textContent = 'Escolha a sua melhor foto! ⏱ ' + mmss(Date.parse(v.start) - Date.now());
       $('voteTxt').textContent = !hasPhotos ? 'Envie uma foto para participar da votação.'
         : best ? 'Sua foto está concorrendo ⭐ Dá para trocar até o fim da contagem.'
-        : 'Toque em "Escolher minha foto" antes do fim da contagem.';
+        : 'Toque na ☆ no canto da sua melhor foto, ou em "Escolher minha foto", antes do fim da contagem.';
       $('pickTime').textContent = mmss(Date.parse(v.start) - Date.now());
       // Abre a escolha sozinha uma vez, quando a contagem começa.
       if (lastPhase !== 'nominating' && hasPhotos && !best && store.get('pickAsk') !== v.start) {
@@ -928,18 +941,23 @@
     lastPhase = phase;
   }
 
-  // Na contagem, tocar numa foto já enviada (em "Suas fotos") também escolhe ela para a votação.
+  // Estrela no canto de cada foto enviada: ☆ escolhe, ★ é a foto que vai para a votação.
+  // Aparece enquanto a votação não abriu; depois fica só a ★ da foto escolhida.
+  const canChoose = ph => ph === 'waiting' || ph === 'nominating';
   function paintWall() {
-    const phase = votePhase(), best = store.get('best');
-    $('wall').classList.toggle('picking', phase === 'nominating');
-    for (const m of mine) if (m.node) m.node.classList.toggle('best', m.id === best && phase !== 'off');
+    const phase = votePhase(), best = store.get('best'), choosing = canChoose(phase);
+    $('wall').classList.toggle('choosing', choosing);
+    for (const m of mine) {
+      if (!m.node) continue;
+      const isBest = m.id === best && phase !== 'off';
+      m.node.classList.toggle('best', isBest);
+      const s = m.node.querySelector('.star');
+      if (!s) continue;
+      s.textContent = isBest ? '★' : '☆';
+      s.disabled = !choosing;
+      s.setAttribute('aria-label', isBest ? 'Sua melhor foto (está na votação)' : 'Escolher como minha melhor foto');
+    }
   }
-  $('wall').addEventListener('click', e => {
-    if (votePhase() !== 'nominating') return;
-    const fig = e.target.closest('figure');
-    const m = fig && mine.find(x => x.node === fig);
-    if (m) nominate(m.id, fig);
-  });
 
   // O organizador pode começar a qualquer momento: confere a festa de tempos em tempos.
   async function refreshVoting() {
@@ -987,8 +1005,8 @@
   $('pickClose').addEventListener('click', closePick);
 
   async function nominate(fileId, btn) {
-    if (votePhase() !== 'nominating') { closePick(); return toast('O tempo para escolher a foto acabou.'); }
-    if (store.get('best') === fileId) return toast('Esta já é a sua foto na votação ⭐');
+    if (!canChoose(votePhase())) { closePick(); return toast('O tempo para escolher a foto acabou.'); }
+    if (store.get('best') === fileId) return toast('Esta já é a sua melhor foto ⭐');
     btn.classList.add('busy');
     try {
       await callServer({ action: 'nominate', event: EVENT, folderId: store.get('folder') || '', fileId });

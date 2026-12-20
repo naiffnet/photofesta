@@ -384,14 +384,17 @@ function isInFolder_(item, folderId) {
   return false;
 }
 
-/** Participante indica a sua melhor foto. Uma nova indicação substitui a anterior. */
+/**
+ * Participante indica a sua melhor foto (a estrela no canto da foto). Vale antes da votação
+ * abrir: enquanto aguarda o organizador e durante a contagem. Uma nova indicação substitui a anterior.
+ */
 function nominatePhoto_(body) {
   const ev = getEvent_(body.event);
   if (!ev) throw new Error('Festa não encontrada.');
   const status = votingStatus_(ev);
   if (status === 'off') throw new Error('Esta festa não tem votação.');
-  if (status === 'waiting') throw new Error('Aguarde: o organizador ainda não abriu a escolha das fotos.');
-  if (status !== 'nominating') throw new Error('O tempo para escolher a foto acabou: a votação começou.');
+  // Dá para escolher (com a estrela) a qualquer momento antes da votação abrir.
+  if (status !== 'waiting' && status !== 'nominating') throw new Error('O tempo para escolher a foto acabou: a votação começou.');
 
   if (!body.folderId) throw new Error('Envie uma foto antes de indicar.');
   const guestFolder = guestFolder_(ev, body.folderId);
