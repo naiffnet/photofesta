@@ -238,7 +238,7 @@
 
       <div class="feat" data-feat="voting">
         <div class="feat-h"><h3>Melhor foto da festa</h3><label class="switch"><input type="checkbox" aria-label="Votação da melhor foto"><span></span><em></em></label></div>
-        <p class="hint top">Quando você começa, os fotógrafos recebem no celular uma contagem regressiva para escolher a sua melhor foto (⭐). No fim da contagem abre a votação: qualquer convidado vota com 1 a 5 estrelas, sem saber quem tirou. A votação tem QR Code próprio (botão "Votação" na lista).</p>
+        <p class="hint top">Quando você começa, os fotógrafos recebem no celular uma contagem regressiva para escolher a sua melhor foto (⭐). No fim da contagem abre a votação: qualquer convidado vota com 1 a 5 estrelas, sem saber quem tirou. A votação tem QR Code próprio, aqui embaixo, para todos votarem, mesmo quem não tirou fotos.</p>
         <div class="feat-body">
           <label class="pick">Tempo para os fotógrafos escolherem a foto
             <span class="pickrow"><input type="number" id="evVotePick" min="1" max="60" value="1" inputmode="numeric"> minuto(s)</span>
@@ -248,6 +248,17 @@
             <button class="btn ghost" type="button" id="vEndNow">Encerrar votação</button>
             <p class="msg" id="vNowMsg"></p>
           </div>
+          <details class="vqr" id="evVqrBox" open>
+            <summary>QR Code da votação: para todos verem e votarem</summary>
+            <p class="hint">Projete no telão ou coloque nas mesas. Qualquer pessoa vota, mesmo quem não tirou fotos. Antes da hora, a página mostra "aguarde" e abre sozinha quando a votação começa.</p>
+            <img id="evVQr" alt="Cartão com o QR Code da votação">
+            <div class="linkbox">
+              <input id="evVLink" readonly aria-label="Link da votação">
+              <button class="btn ghost" id="evVCopy" type="button">Copiar link</button>
+            </div>
+            <div class="row"><a class="btn ghost" id="evVDl" target="_self" download="qrcode-votacao.png">Baixar cartão da votação</a></div>
+          </details>
+          <p class="hint" id="evVqrNew">O QR Code da votação aparece aqui depois que a festa for criada.</p>
           <details class="vsched">
             <summary>Ou agende um horário</summary>
             <div class="pair">
@@ -635,6 +646,7 @@
     $('evVotePick').value = (ev && ev.votingPick) || 1;
     $('vNowRow').hidden = !ev;
     msg($('vNowMsg'), '');
+    showEditorVoteQr(ev);
     $('chList').innerHTML = ''; $('rwList').innerHTML = '';
     $('presetCh').value = '';
     msg($('chMsg'), '');
@@ -648,6 +660,35 @@
     document.querySelectorAll('#events li').forEach(li => li.classList.toggle('editing', !!ev && li.dataset.id === ev.id));
   }
   $('cancelEdit').onclick = () => fillEditor(null);
+
+  // QR Code da votação dentro do editor (o mesmo cartão do botão "Votação" da lista).
+  // O cartão só é desenhado quando a parte está aberta e a votação ligada.
+  let editorQrEv = null, editorQrDrawn = null;
+  function showEditorVoteQr(ev) {
+    editorQrEv = ev && ev.voteLink ? ev : null;
+    $('evVqrBox').hidden = !editorQrEv;
+    $('evVqrNew').hidden = !!editorQrEv;
+    if (!editorQrEv) return;
+    $('evVLink').value = ev.voteLink;
+    drawEditorVoteQr();
+  }
+  function drawEditorVoteQr() {
+    const ev = editorQrEv;
+    if (!ev || !$('evVqrBox').open || !getFeat('voting')) return;
+    const key = ev.name + '|' + ev.voteLink;
+    if (editorQrDrawn === key) return;
+    editorQrDrawn = key;
+    $('evVQr').removeAttribute('src');
+    drawCard(ev.name, ev.voteLink, CARD_VOTE).then(r => {
+      if (editorQrEv !== ev) return;
+      $('evVQr').src = r.dataUrl;
+      $('evVDl').href = r.blobUrl || r.dataUrl;
+      $('evVDl').download = 'votacao-' + ev.name.replace(/[^\w-]+/g, '-').toLowerCase() + '.png';
+    }).catch(() => { editorQrDrawn = null; });
+  }
+  $('evVqrBox').addEventListener('toggle', drawEditorVoteQr);
+  document.querySelector('.feat[data-feat="voting"] input[type=checkbox]').addEventListener('change', () => setTimeout(drawEditorVoteQr));
+  $('evVCopy').onclick = () => { $('evVLink').select(); navigator.clipboard && navigator.clipboard.writeText($('evVLink').value); $('evVCopy').textContent = 'Copiado!'; setTimeout(() => { $('evVCopy').textContent = 'Copiar link'; }, 1500); };
 
   function readEditor() {
     return {
