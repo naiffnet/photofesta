@@ -15,11 +15,11 @@
   <meta property="og:url" content="https://naiffnet.github.io/photofesta/conheca/">
   <meta property="og:title" content="Foto Festa – Coloque todos os convidados pra jogar | Grátis">
   <meta property="og:description" content="Cole o link no grupo de WhatsApp dos convidados, ative desafios, prêmios reais e votação da melhor foto. Sua festa mais atrativa e você em evidência — sem app e sem custo.">
-  <meta property="og:image" content="https://naiffnet.github.io/photofesta/conheca/img/festa-valsa.jpg">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=1200&q=80">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Foto Festa – Interatividade real para sua festa ou evento">
   <meta name="twitter:description" content="Link no grupo de WhatsApp ou QR Code: desafios, recompensas e votação da melhor foto. Grátis e sem baixar app.">
-  <meta name="twitter:image" content="https://naiffnet.github.io/photofesta/conheca/img/festa-valsa.jpg">
+  <meta name="twitter:image" content="https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=1200&q=80">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -844,6 +844,31 @@
         font-size: 0.74rem;
         font-weight: 700;
         color: var(--lime);
+      }
+      .photo-credit {
+        position: absolute;
+        right: 10px;
+        bottom: 8px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(8, 8, 12, 0.72);
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 0.66rem;
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .photo-credit:hover {
+        color: var(--lime);
+      }
+      .gallery-credits {
+        margin: 18px 0 0;
+        text-align: center;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .gallery-credits a {
+        color: #e4e4f4;
+        text-underline-offset: 3px;
       }
       .photo-cap {
         display: flex;
@@ -2184,12 +2209,17 @@
         <div class="gallery-grid">
           <figure class="glass photo-card reveal">
             <div class="photo-media">
-              <img src="img/festa-valsa.jpg" alt="Debutante e amigos celebrando na pista de dança iluminada com confetes e luzes coloridas" width="960" height="720" loading="lazy" decoding="async">
+              <img
+                src="https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Pista lotada celebrando sob confetes e luzes vibrantes na festa" width="960" height="720" loading="lazy" decoding="async">
               <span class="photo-badge">Desafio #1 · 15 anos</span>
+              <a class="photo-credit" href="https://unsplash.com/?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto: Kajetan Sumila / Unsplash</a>
             </div>
             <figcaption class="photo-cap">
               <div>
-                <b>Pista bombando com destaque</b>
+                <b>Pista bombando com confetes</b>
                 <span>Todo mundo registrando o grande momento</span>
               </div>
               <span class="photo-stars">4,9 ★</span>
@@ -2198,54 +2228,13 @@
 
           <figure class="glass photo-card reveal">
             <div class="photo-media">
-              <img src="img/festa-pose.jpg" alt="Três amigas fazendo pose de capa de revista na entrada iluminada da festa" width="960" height="720" loading="lazy" decoding="async">
-              <span class="photo-badge">Desafio #3 · Teen</span>
-            </div>
-            <figcaption class="photo-cap">
-              <div>
-                <b>Pose de capa de revista</b>
-                <span>Desafios que liberam recompensas reais</span>
-              </div>
-              <span class="photo-stars">4,7 ★</span>
-            </figcaption>
-          </figure>
-
-          <figure class="glass photo-card reveal">
-            <div class="photo-media">
-              <img src="img/festa-careta.jpg" alt="Grupo de amigos jovens fazendo caretas divertidas em uma selfie espontânea na festa" width="960" height="720" loading="lazy" decoding="async">
-              <span class="photo-badge">Desafio #4 · Quebra-gelo</span>
-            </div>
-            <figcaption class="photo-cap">
-              <div>
-                <b>Selfie com careta da turma</b>
-                <span>Aproxima grupos diferentes em minutos</span>
-              </div>
-              <span class="photo-stars">4,5 ★</span>
-            </figcaption>
-          </figure>
-
-          <figure class="glass photo-card reveal">
-            <div class="photo-media">
-              <img src="img/festa-brinde.jpg" alt="Amigos e familiares brindando com taças e drinks coloridos sob luzes douradas na festa" width="960" height="720" loading="lazy" decoding="async">
-              <span class="photo-badge">Desafio #7 · Brinde</span>
-            </div>
-            <figcaption class="photo-cap">
-              <div>
-                <b>O brinde da noite</b>
-                <span>Integração genuína em confraternizações</span>
-              </div>
-              <span class="photo-stars">4,8 ★</span>
-            </figcaption>
-          </figure>
-
-          <figure class="glass photo-card reveal">
-            <div class="photo-media">
               <img
-                src="https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=720&q=80"
-                srcset="https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=960&q=80 960w"
+                src="https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=960&q=80 960w"
                 sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
-                alt="Participantes interagindo e sorrindo em um encontro corporativo movimentado" width="960" height="720" loading="lazy" decoding="async">
+                alt="Participantes interagindo em um encontro corporativo" width="960" height="720" loading="lazy" decoding="async">
               <span class="photo-badge">Desafio #2 · Corporativo</span>
+              <a class="photo-credit" href="https://unsplash.com/@antenna?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto: Antenna / Unsplash</a>
             </div>
             <figcaption class="photo-cap">
               <div>
@@ -2259,11 +2248,50 @@
           <figure class="glass photo-card reveal">
             <div class="photo-media">
               <img
+                src="https://images.unsplash.com/photo-1768508948485-a7adc1f3427f?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1768508948485-a7adc1f3427f?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1768508948485-a7adc1f3427f?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1768508948485-a7adc1f3427f?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Convidados conversando e brindando com taças em coquetel noturno" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #3 · Coquetel</span>
+              <a class="photo-credit" href="https://unsplash.com/?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto: Filip R. Grobgaard / Unsplash</a>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Integração no coquetel</b>
+                <span>Desafios que liberam recompensas no bar</span>
+              </div>
+              <span class="photo-stars">4,7 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
+                src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Grupo de amigos rindo e conversando reunidos na confraternização" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #4 · Quebra-gelo</span>
+              <a class="photo-credit" href="https://unsplash.com/@priscilladupreez?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto: Priscilla Du Preez / Unsplash</a>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Fim das panelinhas</b>
+                <span>Aproxima mesas e grupos em minutos</span>
+              </div>
+              <span class="photo-stars">4,8 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
                 src="https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=720&q=80"
                 srcset="https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=960&q=80 960w"
                 sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
                 alt="Bolo de aniversário iluminado com velas acesas pronto para o parabéns" width="960" height="720" loading="lazy" decoding="async">
               <span class="photo-badge">Desafio #5 · Aniversário</span>
+              <a class="photo-credit" href="https://unsplash.com/?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto via Unsplash</a>
             </div>
             <figcaption class="photo-cap">
               <div>
@@ -2282,6 +2310,7 @@
                 sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
                 alt="Noivos dançando juntos na pista iluminada durante a festa de casamento" width="960" height="720" loading="lazy" decoding="async">
               <span class="photo-badge">Desafio #6 · Casamento</span>
+              <a class="photo-credit" href="https://unsplash.com/?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto via Unsplash</a>
             </div>
             <figcaption class="photo-cap">
               <div>
@@ -2295,11 +2324,31 @@
           <figure class="glass photo-card reveal">
             <div class="photo-media">
               <img
-                src="https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=720&q=80"
-                srcset="https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=960&q=80 960w"
+                src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=960&q=80 960w"
                 sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
-                alt="Grupo de amigos sorrindo e posando juntos em uma festa animada à noite" width="960" height="720" loading="lazy" decoding="async">
+                alt="Mesa decorada com taças, velas e flores pronta para o brinde da festa" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #7 · Brinde</span>
+              <a class="photo-credit" href="https://unsplash.com/@alelmes?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto: Al Elmes / Unsplash</a>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>O brinde da noite</b>
+                <span>Cada detalhe registrado pelos convidados</span>
+              </div>
+              <span class="photo-stars">4,8 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
+                src="https://images.unsplash.com/photo-1517263904808-5dc91e3e7044?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1517263904808-5dc91e3e7044?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1517263904808-5dc91e3e7044?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1517263904808-5dc91e3e7044?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Amigos celebrando com luzes coloridas na pista de dança" width="960" height="720" loading="lazy" decoding="async">
               <span class="photo-badge">Desafio #8 · Pista</span>
+              <a class="photo-credit" href="https://unsplash.com/?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Foto via Unsplash</a>
             </div>
             <figcaption class="photo-cap">
               <div>
@@ -2310,6 +2359,10 @@
             </figcaption>
           </figure>
         </div>
+
+        <p class="gallery-credits">
+          Fotos ilustrativas reais e gratuitas da <a href="https://unsplash.com/?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a> · Créditos: Kajetan Sumila, <a href="https://unsplash.com/@antenna?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Antenna</a>, Filip Rankovic Grobgaard, <a href="https://unsplash.com/@priscilladupreez?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Priscilla Du Preez</a>, <a href="https://unsplash.com/@alelmes?utm_source=photofesta&utm_medium=referral" target="_blank" rel="noopener noreferrer">Al Elmes</a> e comunidade Unsplash.
+        </p>
       </div>
     </section>
 
@@ -2402,10 +2455,10 @@
                 <div class="rank-row first">
                   <div class="rank-pos">1º</div>
                   <div class="rank-thumb">
-                    <img src="img/festa-valsa.jpg" alt="Foto em 1º lugar: pista bombando na valsa" width="52" height="52" loading="lazy" decoding="async">
+                    <img src="https://images.unsplash.com/photo-1676113462184-ccbf85282eed?auto=format&fit=crop&w=160&q=75" alt="Foto em 1º lugar: pista bombando com confetes" width="52" height="52" loading="lazy" decoding="async">
                   </div>
                   <div class="rank-info">
-                    <b>Pista bombando na valsa</b>
+                    <b>Pista bombando com confetes</b>
                     <span>Só aparece o autor no painel</span>
                   </div>
                   <div class="rank-score">
@@ -2416,10 +2469,10 @@
                 <div class="rank-row">
                   <div class="rank-pos">2º</div>
                   <div class="rank-thumb">
-                    <img src="img/festa-pose.jpg" alt="Foto em 2º lugar: pose de capa na entrada" width="52" height="52" loading="lazy" decoding="async">
+                    <img src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=160&q=75" alt="Foto em 2º lugar: galera reunida rindo" width="52" height="52" loading="lazy" decoding="async">
                   </div>
                   <div class="rank-info">
-                    <b>Pose de capa na entrada</b>
+                    <b>Galera reunida sem panelinhas</b>
                     <span>Votada pelo link ou QR do telão</span>
                   </div>
                   <div class="rank-score">
@@ -2430,10 +2483,10 @@
                 <div class="rank-row">
                   <div class="rank-pos">3º</div>
                   <div class="rank-thumb">
-                    <img src="img/festa-careta.jpg" alt="Foto em 3º lugar: careta épica da turma" width="52" height="52" loading="lazy" decoding="async">
+                    <img src="https://images.unsplash.com/photo-1517263904808-5dc91e3e7044?auto=format&fit=crop&w=160&q=75" alt="Foto em 3º lugar: pista iluminada" width="52" height="52" loading="lazy" decoding="async">
                   </div>
                   <div class="rank-info">
-                    <b>Careta épica da turma</b>
+                    <b>Energia máxima na pista</b>
                     <span>Ordem embaralhada</span>
                   </div>
                   <div class="rank-score">
