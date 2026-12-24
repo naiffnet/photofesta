@@ -443,7 +443,8 @@
 
     <header class="topbar">
       <div class="brand-wrap">
-        <svg class="logo-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <img id="customBrandLogo" alt="" style="display:none;width:46px;height:46px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,0.22);flex:none;">
+        <svg class="logo-svg" id="defaultBrandSvg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="t-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#ff3d8b"/><stop offset="100%" stop-color="#7b5cff"/>
@@ -518,6 +519,12 @@
   let pollTimer = null;
   let progressRaf = null;
   let lastQrUrl = '';
+  let logoLoaded = false;
+
+  const THEME_ACCENT = {
+    gold: '#d4b483', pink: '#ff5ea0', violet: '#a78bfa',
+    blue: '#38bdf8', emerald: '#34d399', rose: '#f9a8d4',
+  };
 
   // Cache LRU (40 itens para evitar re-download excessivo)
   const MAX_CACHE = 40;
@@ -700,6 +707,19 @@
     document.title = `Telão ao vivo · ${info.name}`;
     $('evTitle').textContent = info.name;
     $('evSub').textContent = 'Telão ao vivo · Foto Festa (naiffnet.github.io/photofesta/conheca)';
+    if (info.theme && THEME_ACCENT[info.theme]) {
+      document.documentElement.style.setProperty('--lime', THEME_ACCENT[info.theme]);
+    }
+    if (info.hasLogo && !logoLoaded) {
+      logoLoaded = true;
+      getJson(`${API}?api=brandlogo&e=${EVENT}`).then(l => {
+        if (l && l.ok) {
+          $('customBrandLogo').src = `data:${l.mime};base64,${l.data}`;
+          $('customBrandLogo').style.display = 'block';
+          $('defaultBrandSvg').style.display = 'none';
+        }
+      }).catch(() => { logoLoaded = false; });
+    }
     $('liveStats').textContent = `${info.total} ${info.total === 1 ? 'foto' : 'fotos'} · ${info.guests} ${info.guests === 1 ? 'convidado' : 'convidados'}`;
     updateQrArea(info);
 

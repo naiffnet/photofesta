@@ -2461,7 +2461,10 @@
         <div class="sim-box reveal">
           <div class="sim-grid">
             <div>
-              <span class="sim-step-label">1. Escolha o tipo de evento</span>
+              <span class="sim-step-label">1. Dê um nome para sua festa ou evento (opcional)</span>
+              <input id="simCustomName" type="text" maxlength="60" placeholder="Ex.: 15 anos da Sofia · Convenção Acme" style="width:100%;min-height:44px;padding:10px 14px;margin-bottom:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);background:rgba(11,11,16,0.82);color:#fff;font:400 0.94rem var(--sans);">
+
+              <span class="sim-step-label">2. Escolha o tipo de evento</span>
               <div class="chip-group" id="simTypeGroup" role="group" aria-label="Tipo de evento para simulação">
                 <button type="button" class="chip-btn" data-sim-type="15 anos" aria-pressed="true">👑 15 anos</button>
                 <button type="button" class="chip-btn" data-sim-type="Aniversário" aria-pressed="false">🎂 Aniversário</button>
@@ -2471,12 +2474,18 @@
                 <button type="button" class="chip-btn" data-sim-type="Infantil" aria-pressed="false">🎈 Infantil</button>
               </div>
 
-              <span class="sim-step-label">2. Escolha a recompensa de quem completar</span>
+              <span class="sim-step-label">3. Escolha a recompensa de quem completar</span>
               <div class="chip-group" id="simRewardGroup" role="group" aria-label="Recompensa para simulação">
                 <button type="button" class="chip-btn" data-sim-reward="Drink especial no bar" aria-pressed="true">🍹 Drink no bar</button>
                 <button type="button" class="chip-btn" data-sim-reward="Brinde exclusivo do evento" aria-pressed="false">🎁 Brinde exclusivo</button>
                 <button type="button" class="chip-btn" data-sim-reward="Foto em destaque no telão" aria-pressed="false">📺 Destaque no telão</button>
                 <button type="button" class="chip-btn" data-sim-reward="Disputa do pódio da Melhor Foto" aria-pressed="false">🏆 Só pela diversão</button>
+              </div>
+
+              <span class="sim-step-label">4. Crie um desafio próprio (opcional)</span>
+              <div style="display:flex;gap:8px;">
+                <input id="simCustomCh" type="text" maxlength="60" placeholder="Ex.: Selfie com o aniversariante" style="flex:1;min-width:0;min-height:42px;padding:9px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);background:rgba(11,11,16,0.82);color:#fff;font:400 0.9rem var(--sans);">
+                <button type="button" class="btn btn-ghost btn-sm" id="simAddCh">+ Incluir</button>
               </div>
             </div>
 
@@ -2953,24 +2962,48 @@
 
     let simType = '15 anos';
     let simReward = 'Drink especial no bar';
+    let simCustomChallenges = [];
     const simTitle = document.getElementById('simTitle');
     const simList = document.getElementById('simList');
     const simRewardText = document.getElementById('simRewardText');
     const simCta = document.getElementById('simCta');
+    const simCustomName = document.getElementById('simCustomName');
+    const simCustomCh = document.getElementById('simCustomCh');
+    const simAddCh = document.getElementById('simAddCh');
+
+    const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
     const renderSim = () => {
-      const items = TRAILS[simType] || TRAILS['15 anos'];
-      simTitle.textContent = `Prévia · ${simType}`;
-      simList.innerHTML = items.map((t, idx) => `<li><i>${idx + 1}</i><span>${t}</span></li>`).join('');
-      simRewardText.innerHTML = `<b>🎁 Recompensa ao completar:</b> ${simReward}`;
-      const msg = [
-        'Oi! Testei o simulador do Foto Festa e quero ativar grátis no meu evento 🎉',
-        `Tipo de evento: ${simType}`,
-        `Recompensa desejada: ${simReward}`,
-        'Pode me enviar meu link para o grupo de WhatsApp?',
-      ].join('\n');
-      simCta.href = waUrl(msg);
+      const base = TRAILS[simType] || TRAILS['15 anos'];
+      const items = [...simCustomChallenges, ...base].slice(0, 6);
+      const customTitle = simCustomName && simCustomName.value.trim();
+      simTitle.textContent = customTitle ? `Prévia · ${customTitle}` : `Prévia · ${simType}`;
+      simList.innerHTML = items.map((t, idx) => `<li><i>${idx + 1}</i><span>${escHtml(t)}</span></li>`).join('');
+      simRewardText.innerHTML = `<b>🎁 Recompensa ao completar:</b> ${escHtml(simReward)}`;
+      const msgLines = [
+        'Oi! Personalizei a trilha no simulador do Foto Festa e quero ativar grátis no meu evento 🎉',
+      ];
+      if (customTitle) msgLines.push(`Nome do evento: ${customTitle}`);
+      msgLines.push(`Tipo de evento: ${simType}`);
+      msgLines.push(`Recompensa desejada: ${simReward}`);
+      if (simCustomChallenges.length) msgLines.push(`Desafios próprios: ${simCustomChallenges.join(' | ')}`);
+      msgLines.push('Pode me enviar meu link para o grupo de WhatsApp?');
+      simCta.href = waUrl(msgLines.join('\n'));
     };
+
+    if (simCustomName) simCustomName.addEventListener('input', renderSim);
+    if (simAddCh && simCustomCh) {
+      const addCustom = () => {
+        const val = simCustomCh.value.trim();
+        if (!val) return;
+        simCustomChallenges.unshift(val);
+        simCustomChallenges = simCustomChallenges.slice(0, 3);
+        simCustomCh.value = '';
+        renderSim();
+      };
+      simAddCh.addEventListener('click', addCustom);
+      simCustomCh.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } });
+    }
 
     document.querySelectorAll('#simTypeGroup .chip-btn').forEach(btn => {
       btn.addEventListener('click', () => {

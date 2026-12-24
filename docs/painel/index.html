@@ -333,6 +333,29 @@
     }
     .mod-acts button.ok { background: var(--lime); color: #0b0b10; border-color: var(--lime); }
     .mod-acts button.no { border-color: rgba(255, 138, 156, 0.55); color: var(--err); }
+
+    .theme-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+    .theme-btn {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px;
+      border-radius: 999px; border: 1px solid var(--border-strong); background: rgba(255,255,255,0.04);
+      color: var(--text); font: 600 0.82rem var(--sans); cursor: pointer;
+    }
+    .theme-btn[aria-pressed="true"] { border-color: var(--lime); background: rgba(198,255,61,0.14); }
+    .swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+    .logo-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 16px; }
+    .logo-prev {
+      width: 64px; height: 64px; border-radius: 16px; border: 1px dashed var(--border-strong);
+      background: rgba(255,255,255,0.04) center/cover no-repeat; display: grid; place-items: center;
+      font-size: 0.7rem; color: var(--muted); overflow: hidden; flex: none;
+    }
+    .sugs { margin: 10px 0 12px; padding: 12px; border-radius: 14px; border: 1px dashed rgba(198,255,61,0.35); background: rgba(255,255,255,0.03); }
+    .sugs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sug-chip {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: none; color: #e8e8f5; font: 500 0.8rem var(--sans); cursor: pointer;
+    }
+    .sug-chip:hover { border-color: var(--lime); }
+    .sug-chip.on { background: var(--lime); border-color: var(--lime); color: #0b0b10; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -419,12 +442,42 @@
       </div>
     </section>
 
-    <!-- 4. Configurações ao vivo -->
+    <!-- 4. Personalização e Recursos ao vivo -->
     <section class="card">
-      <h2>Recursos da festa</h2>
-      <label class="field">Nome da festa
+      <h2>🎨 Personalização &amp; Recursos da festa</h2>
+      <label class="field">Nome da festa ou evento
         <input id="fName" maxlength="80">
       </label>
+      <label class="field">Mensagem de boas-vindas (aparece na entrada dos convidados)
+        <input id="fWelcome" maxlength="140" placeholder="Ex.: Bem-vindos aos 15 anos da Sofia! Cumpram os desafios e divirtam-se!">
+      </label>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:0.86rem;font-weight:600;">Cor / tema da festa (tela dos convidados e Telão)</div>
+        <div class="theme-grid" id="themeGrid" role="group" aria-label="Cor tema da festa">
+          <button type="button" class="theme-btn" data-theme="gold" aria-pressed="true"><span class="swatch" style="background:#d4b483"></span>Dourado Clássico</button>
+          <button type="button" class="theme-btn" data-theme="pink" aria-pressed="false"><span class="swatch" style="background:#ff4d94"></span>Pink 15 Anos</button>
+          <button type="button" class="theme-btn" data-theme="violet" aria-pressed="false"><span class="swatch" style="background:#9b7bff"></span>Roxo Balada</button>
+          <button type="button" class="theme-btn" data-theme="blue" aria-pressed="false"><span class="swatch" style="background:#38bdf8"></span>Azul Corporativo</button>
+          <button type="button" class="theme-btn" data-theme="emerald" aria-pressed="false"><span class="swatch" style="background:#34d399"></span>Verde Natureza</button>
+          <button type="button" class="theme-btn" data-theme="rose" aria-pressed="false"><span class="swatch" style="background:#f9a8d4"></span>Rosé Casamento</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="font-size:0.86rem;font-weight:600;">Logo ou foto de capa da festa / empresa (opcional)</div>
+        <div class="logo-row">
+          <div class="logo-prev" id="logoPrev">Sem logo</div>
+          <div class="row">
+            <label class="btn btn-ghost" style="margin:0;">
+              Enviar logo / foto
+              <input type="file" id="logoInput" accept="image/*" hidden>
+            </label>
+            <button type="button" class="btn btn-ghost" id="removeLogoBtn" hidden>Remover</button>
+          </div>
+        </div>
+        <p class="msg" id="logoMsg" style="margin-top:0;"></p>
+      </div>
 
       <div class="switch-row">
         <div><b>Selfie de entrada</b><small>Pede uma selfie rápida quando o convidado entra</small></div>
@@ -436,7 +489,13 @@
       </div>
       <div id="chWrap">
         <div class="list" id="chList"></div>
-        <button type="button" class="btn btn-ghost" id="addCh">+ Adicionar desafio</button>
+        <div class="row">
+          <button type="button" class="btn btn-ghost" id="addCh">+ Adicionar desafio</button>
+          <select id="presetCh" class="btn btn-ghost" style="padding:0 14px;" aria-label="Sugestões prontas por tipo de festa">
+            <option value="">✨ Sugestões prontas por tipo de festa…</option>
+          </select>
+        </div>
+        <div class="sugs" id="sugBox" hidden></div>
       </div>
 
       <div class="switch-row" style="margin-top:12px;">
@@ -498,6 +557,110 @@
   const KEY = (qs.get('k') || '').replace(/[^a-zA-Z0-9_-]/g, '');
 
   let currentEv = null;
+  let selectedTheme = 'gold';
+
+  const PRESETS = {
+    '15 anos': ['A entrada da debutante', 'A troca do sapato', 'A valsa na pista', 'Uma pose de capa de revista', 'Selfie com careta da turma', 'A corte reunida', 'O melhor look da festa', 'Brinde com as amigas'],
+    'Aniversário adulto': ['Foto com o aniversariante', 'A hora do parabéns', 'Uma foto de várias gerações', 'O drink mais bonito', 'A mesa mais animada', 'Abraço apertado', 'A melhor gargalhada'],
+    'Aniversário jovem': ['O drink mais bonito', 'Pose de capa de revista', 'Selfie com careta', 'A pista bombando', 'Foto com o aniversariante', 'Grupo reunido no parabéns'],
+    'Corporativo': ['Selfie com quem você acabou de conhecer', 'Foto da equipe reunida', 'Clique com a marca do evento', 'Brinde de celebração do time', 'Bastidores da convenção', 'Sorriso de outra área da empresa'],
+    'Casamento': ['A primeira dança dos noivos', 'O buquê sendo jogado', 'Brinde da nossa mesa', 'Os noivos sorrindo', 'Pista bombando à noite', 'Detalhe da decoração'],
+    'Formatura': ['O lançamento do capelo', 'Selfie com a família orgulhosa', 'Abraço dos colegas de turma', 'Brinde da conquista', 'Foto épica na pista de dança'],
+    'Infantil': ['Soprando as velinhas', 'A decoração da mesa do bolo', 'Selfie divertida com o aniversariante', 'A família reunida no parabéns', 'A criançada brincando'],
+    'Chá de bebê / revelação': ['O momento da revelação', 'Foto com os futuros pais', 'Detalhe da mesa decorada', 'Abraço em família', 'Palpite da turma'],
+  };
+  Object.keys(PRESETS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = k;
+    $('presetCh').appendChild(o);
+  });
+
+  function renderSuggestions(cat) {
+    const box = $('sugBox');
+    if (!cat || !PRESETS[cat]) { box.hidden = true; return; }
+    const existing = new Set([...$('chList').querySelectorAll('input')].map(i => i.value.trim().toLowerCase()));
+    box.hidden = false;
+    box.innerHTML = `<div style="font-size:0.78rem;color:var(--lime);font-weight:700;">Toque para adicionar à sua trilha (${cat}):</div><div class="sugs-chips"></div>`;
+    const wrap = box.querySelector('.sugs-chips');
+    PRESETS[cat].forEach(title => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const has = existing.has(title.toLowerCase());
+      b.className = 'sug-chip' + (has ? ' on' : '');
+      b.textContent = (has ? '✓ ' : '+ ') + title;
+      b.onclick = () => {
+        const inputs = [...$('chList').querySelectorAll('input')];
+        const found = inputs.find(i => i.value.trim().toLowerCase() === title.toLowerCase());
+        if (found) { found.closest('.item').remove(); }
+        else if (inputs.length < 20) { addChallengeRow({ title }); }
+        renderSuggestions(cat);
+      };
+      wrap.appendChild(b);
+    });
+  }
+  $('presetCh').onchange = () => renderSuggestions($('presetCh').value);
+
+  function setThemeUi(t) {
+    selectedTheme = t || 'gold';
+    document.querySelectorAll('#themeGrid .theme-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.theme === selectedTheme));
+    });
+  }
+  document.querySelectorAll('#themeGrid .theme-btn').forEach(b => {
+    b.onclick = () => setThemeUi(b.dataset.theme);
+  });
+
+  function shrinkLogo(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const max = 360;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/jpeg', 0.84);
+        resolve({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1], preview: dataUrl });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível ler esta imagem.')); };
+      img.src = url;
+    });
+  }
+
+  $('logoInput').onchange = async () => {
+    const file = $('logoInput').files[0];
+    if (!file) return;
+    setMsg($('logoMsg'), 'Enviando logo…');
+    try {
+      const pic = await shrinkLogo(file);
+      const res = await apiPost({ action: 'host_upload_logo', event: EVENT, key: KEY, data: pic.data, mimeType: pic.mimeType });
+      if (!res.ok) throw new Error(res.error);
+      $('logoPrev').style.backgroundImage = `url("${pic.preview}")`;
+      $('logoPrev').textContent = '';
+      $('removeLogoBtn').hidden = false;
+      setMsg($('logoMsg'), 'Logo salvo! Já aparece para os convidados e no Telão ✓', 'ok');
+    } catch (e) {
+      setMsg($('logoMsg'), e.message || 'Erro ao enviar logo.', 'err');
+    }
+    $('logoInput').value = '';
+  };
+
+  $('removeLogoBtn').onclick = async () => {
+    setMsg($('logoMsg'), 'Removendo logo…');
+    try {
+      const res = await apiPost({ action: 'host_upload_logo', event: EVENT, key: KEY, remove: true });
+      if (!res.ok) throw new Error(res.error);
+      $('logoPrev').style.backgroundImage = '';
+      $('logoPrev').textContent = 'Sem logo';
+      $('removeLogoBtn').hidden = true;
+      setMsg($('logoMsg'), 'Logo removido.', 'ok');
+    } catch (e) {
+      setMsg($('logoMsg'), e.message || 'Erro ao remover.', 'err');
+    }
+  };
 
   function setMsg(el, text, cls) {
     el.textContent = text || '';
@@ -616,6 +779,20 @@
     $('openVote').href = ev.voteLink;
 
     $('fName').value = ev.name;
+    $('fWelcome').value = ev.welcomeText || '';
+    setThemeUi(ev.theme || 'gold');
+    $('removeLogoBtn').hidden = !ev.hasLogo;
+    if (ev.hasLogo) {
+      apiGet({ api: 'brandlogo', e: EVENT }).then(l => {
+        if (l.ok) {
+          $('logoPrev').style.backgroundImage = `url("data:${l.mime};base64,${l.data}")`;
+          $('logoPrev').textContent = '';
+        }
+      }).catch(() => {});
+    } else {
+      $('logoPrev').style.backgroundImage = '';
+      $('logoPrev').textContent = 'Sem logo';
+    }
     const f = ev.features || {};
     $('swSelfie').checked = f.selfie !== false;
     $('swChallenges').checked = !!f.challenges;
@@ -711,6 +888,8 @@
     try {
       const cfg = {
         name: $('fName').value.trim(),
+        welcomeText: $('fWelcome').value.trim(),
+        theme: selectedTheme,
         adminRole: currentEv.adminRole,
         selfieText: currentEv.selfieText,
         startsAt: currentEv.startsAt,

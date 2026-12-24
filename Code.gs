@@ -22,6 +22,8 @@ const DEFAULT_APP_URL = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rt
 // (Configurações). Ao comprar um domínio, basta trocar aqui ou salvar o novo endereço no painel.
 const DEFAULT_SITE_URL = 'https://naiffnet.github.io/photofesta/';
 const SELFIE_PADRAO = 'Para sabermos quem tirou as fotos.';
+const WELCOME_PADRAO = 'Faça parte do álbum desta noite. Suas fotos vão direto para o álbum da festa.';
+const THEMES = { gold: true, pink: true, violet: true, blue: true, emerald: true, rose: true };
 const MAX_BYTES = 25 * 1024 * 1024;
 const DEFAULT_MAX_PHOTOS = 1000;
 const DEFAULT_RETENTION_DAYS = 7;
@@ -57,6 +59,9 @@ function doGet(e) {
       maxPhotos: info.maxPhotos || DEFAULT_MAX_PHOTOS,
       photoCount: info.photoCount || 0,
       expiresAt: info.expiresAt || '',
+      theme: cfg.theme,
+      welcomeText: cfg.welcomeText,
+      hasLogo: !!info.brandLogoId,
       selfie: cfg.selfie,
       selfieText: cfg.selfieText,
       startsAt: cfg.startsAt,
@@ -70,7 +75,7 @@ function doGet(e) {
   // Votação da melhor foto, Telão ao vivo, Painel da festa e Ambiente do Aniversariante.
   if (
     p.api === 'candidates' || p.api === 'photo' || p.api === 'mine' || p.api === 'thumb' ||
-    p.api === 'wall' || p.api === 'wallphoto' ||
+    p.api === 'wall' || p.api === 'wallphoto' || p.api === 'brandlogo' ||
     p.api === 'host_get' || p.api === 'host_votephoto' || p.api === 'host_wall' || p.api === 'host_thumb' ||
     p.api === 'honoree_photos' || p.api === 'honoree_photo'
   ) {
@@ -81,6 +86,7 @@ function doGet(e) {
       if (p.api === 'thumb') return json_(myThumb_(info, p.f, p.id));
       if (p.api === 'wall') return json_(wallList_(p.e, info, p.w));
       if (p.api === 'wallphoto') return json_(wallPhoto_(info, p.id, p.w, p.thumb === '1'));
+      if (p.api === 'brandlogo') return json_(brandLogo_(p.e, info));
       if (p.api === 'host_get') return json_(hostGet_(p.e, info, p.k));
       if (p.api === 'host_votephoto') return json_(hostVotePhoto_(p.e, info, p.k, p.id));
       if (p.api === 'host_wall') return json_(hostWall_(p.e, info, p.k));
@@ -141,6 +147,7 @@ function doPost(e) {
     if (body.action === 'host_voting') return json_(hostVoting_(body));
     if (body.action === 'host_moderate') return json_(hostModerate_(body));
     if (body.action === 'host_accept_terms') return json_(hostAcceptTerms_(body));
+    if (body.action === 'host_upload_logo') return json_(hostUploadLogo_(body));
     throw new Error('Ação inválida.');
   } catch (err) {
     return json_({ ok: false, error: (err && err.message) || 'Erro ao enviar.' });
@@ -681,6 +688,8 @@ function wallList_(id, ev, wallKey) {
   const out = {
     ok: true,
     name: ev.name,
+    theme: eventConfig_(ev).theme,
+    hasLogo: !!ev.brandLogoId,
     status: eventStatus_(ev),
     votingStatus: votingStatus_(ev),
     moderateWall: mod,
@@ -855,6 +864,64 @@ function hostAcceptTerms_(body) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Logo/capa personalizada da festa ou empresa (salva na pasta da festa, máx 500 KB). */
+function hostUploadLogo_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    if (body.remove) {
+      if (fresh.brandLogoId) {
+        try { DriveApp.getFileById(fresh.brandLogoId).setTrashed(true); } catch (_) {}
+      }
+      fresh.brandLogoId = '';
+      saveEvent_(id, fresh);
+      clearWallCache_(id);
+      try { CacheService.getScriptCache().remove('logo_' + id); } catch (_) {}
+      return { ok: true, hasLogo: false };
+    }
+    const mimeType = String(body.mimeType || 'image/jpeg');
+    if (!/^image\//.test(mimeType)) throw new Error('Envie uma imagem válida.');
+    const bytes = Utilities.base64Decode(String(body.data || ''));
+    if (!bytes.length || bytes.length > 600 * 1024) throw new Error('Imagem do logo muito grande (máx. 600 KB).');
+    if (fresh.brandLogoId) {
+      try { DriveApp.getFileById(fresh.brandLogoId).setTrashed(true); } catch (_) {}
+    }
+    const folder = DriveApp.getFolderById(fresh.folderId);
+    const file = folder.createFile(Utilities.newBlob(bytes, mimeType, '00_LOGO_FESTA.' + extension_(mimeType)));
+    fresh.brandLogoId = file.getId();
+    saveEvent_(id, fresh);
+    clearWallCache_(id);
+    try { CacheService.getScriptCache().remove('logo_' + id); } catch (_) {}
+    return { ok: true, hasLogo: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function brandLogo_(id, ev) {
+  if (!ev.brandLogoId) return { ok: false, error: 'Sem logo.' };
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get('logo_' + id);
+  if (cached) {
+    try { return JSON.parse(cached); } catch (_) {}
+  }
+  const file = DriveApp.getFileById(ev.brandLogoId);
+  if (file.isTrashed()) return { ok: false, error: 'Sem logo.' };
+  const blob = file.getBlob();
+  const out = { ok: true, mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) };
+  try {
+    const raw = JSON.stringify(out);
+    if (raw.length < 95000) cache.put('logo_' + id, raw, 3600);
+  } catch (_) {}
+  return out;
 }
 
 function hostUpdate_(body) {
@@ -1359,6 +1426,8 @@ function eventFeatures_(ev) {
 /** Configuração completa, como foi salva (para o painel). */
 function eventConfig_(ev) {
   return {
+    theme: THEMES[ev.theme] ? ev.theme : 'gold',
+    welcomeText: ev.welcomeText || WELCOME_PADRAO,
     features: eventFeatures_(ev),
     selfieText: ev.selfieText || SELFIE_PADRAO,
     startsAt: ev.startsAt || '',
@@ -1375,6 +1444,8 @@ function eventConfig_(ev) {
 function liveConfig_(ev) {
   const c = eventConfig_(ev), f = c.features;
   return {
+    theme: c.theme,
+    welcomeText: c.welcomeText,
     selfie: f.selfie,
     selfieText: c.selfieText,
     startsAt: f.schedule ? c.startsAt : '',
@@ -1460,6 +1531,8 @@ function cleanConfig_(cfg) {
 
   return {
     adminRole: cfg.adminRole === 'producer' ? 'producer' : 'host',
+    theme: THEMES[cfg.theme] ? cfg.theme : 'gold',
+    welcomeText: str(cfg.welcomeText, 140) || WELCOME_PADRAO,
     maxPhotos: maxPhotos,
     expiresAt: expiresAt,
     features: features,
@@ -1553,6 +1626,9 @@ function publicEvent_(id, ev, baseUrl) {
     id: id,
     name: ev.name,
     adminRole: ev.adminRole === 'producer' ? 'producer' : 'host',
+    theme: cfg.theme,
+    welcomeText: cfg.welcomeText,
+    hasLogo: !!ev.brandLogoId,
     maxPhotos: ev.maxPhotos || DEFAULT_MAX_PHOTOS,
     photoCount: ev.photoCount || 0,
     expiresAt: ev.expiresAt || '',

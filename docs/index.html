@@ -244,7 +244,10 @@
 
     <!-- PASSO 1: nome + selfie -->
     <section id="s1" class="screen" aria-label="Entrada">
-      <p class="tag">Faça parte do álbum desta noite.<br>Suas fotos vão direto para a família.</p>
+      <div id="customLogoWrap" style="display:none;justify-content:center;margin:8px 0 10px;">
+        <img id="customLogoImg" alt="Logo do evento" style="max-width:112px;max-height:74px;border-radius:14px;object-fit:contain;box-shadow:0 8px 24px rgba(0,0,0,.45);">
+      </div>
+      <p class="tag" id="welcomeTag">Faça parte do álbum desta noite.<br>Suas fotos vão direto para a família.</p>
       <div class="card glass" id="nameField">
         <label class="lbl" for="guest">Seu nome</label>
         <input class="name" id="guest" maxlength="40" placeholder="Como você se chama?" autocomplete="given-name" enterkeyhint="done">
@@ -1095,6 +1098,24 @@
     if (!info.ok) return stop('Festa não encontrada', 'Leia de novo o QR Code da festa. 📸');
     $('evTitle').textContent = info.name;
     document.title = info.name + ' – Foto Festa';
+    const THEME_COLORS = {
+      gold: '#d4b483', pink: '#ff5ea0', violet: '#a78bfa',
+      blue: '#38bdf8', emerald: '#34d399', rose: '#f9a8d4',
+    };
+    if (info.theme && THEME_COLORS[info.theme]) {
+      document.documentElement.style.setProperty('--gold', THEME_COLORS[info.theme]);
+    }
+    if (info.welcomeText) {
+      $('welcomeTag').textContent = info.welcomeText;
+    }
+    if (info.hasLogo) {
+      fetch(API + '?api=brandlogo&e=' + EVENT).then(r => r.json()).then(l => {
+        if (l && l.ok) {
+          $('customLogoImg').src = 'data:' + l.mime + ';base64,' + l.data;
+          $('customLogoWrap').style.display = 'flex';
+        }
+      }).catch(() => {});
+    }
     const status = info.status || (info.active ? 'open' : 'closed');
     if (status === 'soon') {
       const wait = Date.parse(info.startsAt) - Date.now();
