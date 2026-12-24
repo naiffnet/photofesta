@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Telão ao vivo – Foto Festa</title>
+  <link rel="icon" type="image/svg+xml" href="../conheca/img/logo.svg">
+  <meta name="theme-color" content="#08080c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --bg: #08080c;
+      --surface: rgba(14, 14, 22, 0.78);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f7f7fb;
+      --muted: #c6c6d8;
+      --pink: #ff3d8b;
+      --violet: #7b5cff;
+      --lime: #c6ff3d;
+      --gold: #ffd85e;
+      --display: "Bricolage Grotesque", system-ui, sans-serif;
+      --sans: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.idle { cursor: none; }
+
+    /* Palco principal da foto (com fundo desfocado da própria foto para 16:9) */
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #08080c;
+    }
+    .backdrop {
+      position: absolute;
+      inset: -40px;
+      background-position: center;
+      background-size: cover;
+      filter: blur(36px) brightness(0.36) saturate(1.25);
+      transform: scale(1.1);
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    .backdrop.on { opacity: 1; }
+
+    .photo-layer {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(74px, 8vh, 98px) clamp(20px, 3vw, 48px) clamp(118px, 14vh, 150px);
+    }
+    .photo-frame {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+    }
+    .photo-frame img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 18px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      opacity: 0;
+      transform: scale(0.985);
+      transition: opacity 0.65s ease, transform 7s ease-out;
+    }
+    .photo-frame img.show {
+      opacity: 1;
+      transform: scale(1.02);
+    }
+
+    /* Gradientes de proteção para texto legível */
+    .vignette-top, .vignette-bot {
+      position: fixed;
+      inset-inline: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .vignette-top {
+      top: 0;
+      height: 130px;
+      background: linear-gradient(180deg, rgba(8, 8, 12, 0.82) 0%, transparent 100%);
+    }
+    .vignette-bot {
+      bottom: 0;
+      height: 180px;
+      background: linear-gradient(0deg, rgba(8, 8, 12, 0.9) 0%, transparent 100%);
+    }
+
+    /* Barra superior */
+    .topbar {
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: clamp(14px, 2vh, 24px) clamp(18px, 3vw, 36px);
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .logo-svg {
+      width: 42px;
+      height: 42px;
+      flex: none;
+      filter: drop-shadow(0 6px 16px rgba(255, 61, 139, 0.35));
+    }
+    .ev-title {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(1.15rem, 2.4vw, 1.85rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ev-sub {
+      font-size: clamp(0.75rem, 1.2vw, 0.9rem);
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: clamp(0.78rem, 1.1vw, 0.92rem);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 12px var(--lime);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    /* Barra inferior: crédito da foto + QR Code */
+    .bottombar {
+      position: fixed;
+      bottom: 0;
+      inset-inline: 0;
+      z-index: 4;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: clamp(16px, 2.4vh, 28px) clamp(18px, 3vw, 36px);
+      pointer-events: none;
+    }
+    .credit {
+      max-width: min(62vw, 560px);
+      padding: 14px 20px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      pointer-events: auto;
+    }
+    .credit-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge-new {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--lime);
+      color: #0b0b10;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-ch {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 61, 139, 0.22);
+      border: 1px solid rgba(255, 61, 139, 0.45);
+      color: #ff9ec6;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .credit-who {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(1.1rem, 2.2vw, 1.65rem);
+      line-height: 1.15;
+    }
+    .credit-meta {
+      font-size: clamp(0.76rem, 1.1vw, 0.9rem);
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .progress-track {
+      margin-top: 10px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--violet), var(--lime));
+      transform-origin: 0 50%;
+    }
+
+    /* Card QR Code no canto */
+    .qr-corner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px 12px 12px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      pointer-events: auto;
+      max-width: 310px;
+    }
+    .qr-corner.voting {
+      border-color: rgba(255, 216, 94, 0.65);
+      background: rgba(26, 20, 10, 0.84);
+    }
+    .qr-box {
+      width: 96px;
+      height: 96px;
+      flex: none;
+      padding: 6px;
+      border-radius: 14px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+    }
+    .qr-box canvas, .qr-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .qr-copy b {
+      display: block;
+      font-family: var(--display);
+      font-size: 0.98rem;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .qr-corner.voting .qr-copy b { color: var(--gold); }
+    .qr-copy span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Controles flutuantes (somem quando mouse fica parado) */
+    .controls {
+      position: fixed;
+      top: clamp(14px, 2vh, 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(14, 14, 22, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    body.idle .controls {
+      opacity: 0;
+      transform: translate(-50%, -12px);
+      pointer-events: none;
+    }
+    .ctrl-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: #e6e6f4;
+      font: 600 0.82rem var(--sans);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+    .ctrl-btn[aria-pressed="true"] {
+      background: var(--lime);
+      color: #0b0b10;
+    }
+
+    /* Tela vazia / carregando */
+    .center-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+      background:
+        radial-gradient(600px circle at 20% 20%, rgba(255, 61, 139, 0.2), transparent 65%),
+        radial-gradient(600px circle at 80% 80%, rgba(123, 92, 255, 0.2), transparent 65%),
+        #08080c;
+    }
+    .center-card {
+      max-width: 560px;
+      padding: 36px 28px;
+      border-radius: 32px;
+      background: rgba(18, 18, 28, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+    }
+    .center-card h1 {
+      font-family: var(--display);
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+      font-weight: 800;
+      margin: 14px 0 10px;
+      line-height: 1.08;
+    }
+    .center-card p {
+      margin: 0 auto 22px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.55;
+    }
+    .big-qr {
+      width: 210px;
+      height: 210px;
+      margin: 0 auto 14px;
+      padding: 12px;
+      border-radius: 22px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+    }
+    .big-qr canvas { width: 100%; height: 100%; display: block; }
+
+    @media (max-width: 700px) {
+      .qr-corner { display: none; }
+      .credit { max-width: 100%; }
+      .controls { top: auto; bottom: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .photo-frame img, .backdrop, .controls { transition: none; transform: none; }
+      .live-dot { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Tela de carregamento / aguardando primeiras fotos -->
+  <section class="center-screen" id="centerScreen">
+    <div class="center-card">
+      <svg class="logo-svg" style="width:54px;height:54px;margin:0 auto" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="c-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ff3d8b"/><stop offset="100%" stop-color="#7b5cff"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#c-bg)"/>
+        <path d="M11.5 19.5C11.5 17.567 13.067 16 15 16H17.4L18.9 13.6C19.36 12.86 20.17 12.4 21.05 12.4H26.95C27.83 12.4 28.64 12.86 29.1 13.6L30.6 16H33C34.933 16 36.5 17.567 36.5 19.5V31.5C36.5 33.433 34.933 35 33 35H15C13.067 35 11.5 33.433 11.5 31.5V19.5Z" fill="#fff"/>
+        <circle cx="24" cy="25.5" r="6.4" fill="#131022"/>
+        <circle cx="24" cy="25.5" r="3.4" fill="#ff5ea0"/>
+        <path d="M36.5 6.5L37.95 10.05L41.5 11.5L37.95 12.95L36.5 16.5L35.05 12.95L31.5 11.5L35.05 10.05L36.5 6.5Z" fill="#c6ff3d"/>
+      </svg>
+      <h1 id="centerTitle">Abrindo Telão ao vivo…</h1>
+      <p id="centerDesc">Conectando à galeria da festa.</p>
+      <div class="big-qr" id="bigQrWrap" hidden><canvas id="bigQr" width="220" height="220"></canvas></div>
+      <div id="centerHint" style="font-size:0.85rem;color:var(--lime);font-weight:700" hidden>
+        Escaneie para enviar a primeira foto e aparecer aqui!
+      </div>
+    </div>
+  </section>
+
+  <!-- Telão ativo -->
+  <div id="wallUi" hidden>
+    <div class="stage">
+      <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+      <div class="photo-layer">
+        <div class="photo-frame" id="photoFrame"></div>
+      </div>
+    </div>
+
+    <div class="vignette-top" aria-hidden="true"></div>
+    <div class="vignette-bot" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand-wrap">
+        <svg class="logo-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="t-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff3d8b"/><stop offset="100%" stop-color="#7b5cff"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#t-bg)"/>
+          <path d="M11.5 19.5C11.5 17.567 13.067 16 15 16H17.4L18.9 13.6C19.36 12.86 20.17 12.4 21.05 12.4H26.95C27.83 12.4 28.64 12.86 29.1 13.6L30.6 16H33C34.933 16 36.5 17.567 36.5 19.5V31.5C36.5 33.433 34.933 35 33 35H15C13.067 35 11.5 33.433 11.5 31.5V19.5Z" fill="#fff"/>
+          <circle cx="24" cy="25.5" r="6.4" fill="#131022"/>
+          <circle cx="24" cy="25.5" r="3.4" fill="#ff5ea0"/>
+          <path d="M36.5 6.5L37.95 10.05L41.5 11.5L37.95 12.95L36.5 16.5L35.05 12.95L31.5 11.5L35.05 10.05L36.5 6.5Z" fill="#c6ff3d"/>
+        </svg>
+        <div>
+          <div class="ev-title" id="evTitle">Foto Festa</div>
+          <div class="ev-sub" id="evSub">Telão ao vivo</div>
+        </div>
+      </div>
+      <div class="live-pill" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="liveStats">Ao vivo</span>
+      </div>
+    </header>
+
+    <div class="controls" role="toolbar" aria-label="Controles do telão">
+      <button type="button" class="ctrl-btn" id="btnPrev" title="Anterior (←)">◀</button>
+      <button type="button" class="ctrl-btn" id="btnPause" aria-pressed="false" title="Pausar/Retomar (Espaço)">⏸ Pausar</button>
+      <button type="button" class="ctrl-btn" id="btnNext" title="Próxima (→)">▶</button>
+      <button type="button" class="ctrl-btn" id="btnSpeed" title="Alterar tempo por foto">8s</button>
+      <button type="button" class="ctrl-btn" id="btnQr" aria-pressed="true" title="Mostrar/Ocultar QR Code (Q)">QR</button>
+      <button type="button" class="ctrl-btn" id="btnFs" title="Tela cheia (F)">⛶ Tela cheia</button>
+    </div>
+
+    <div class="bottombar">
+      <div class="credit">
+        <div class="credit-badges">
+          <span class="badge-new" id="badgeNew" hidden>✨ Acabou de chegar!</span>
+          <span class="badge-ch" id="badgeCh" hidden></span>
+        </div>
+        <div class="credit-who" id="creditWho">—</div>
+        <div class="credit-meta" id="creditMeta"></div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="qr-corner" id="qrCorner">
+        <div class="qr-box"><canvas id="cornerQr" width="160" height="160"></canvas></div>
+        <div class="qr-copy">
+          <b id="qrTitle">Apareça no telão!</b>
+          <span id="qrDesc">Aponte a câmera e envie sua foto sem baixar app.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const API = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA/exec';
+  const $ = id => document.getElementById(id);
+  const EVENT = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-f0-9]/g, '');
+
+  const SPEEDS = [5000, 8000, 12000];
+  let speedIdx = 1; // 8s padrão
+  let paused = false;
+  let showQr = true;
+
+  let photos = [];
+  let knownIds = new Set();
+  let priorityQueue = []; // fotos recém-chegadas furam a fila!
+  let idx = 0;
+  let slideTimer = null;
+  let progressRaf = null;
+  let lastQrUrl = '';
+
+  // Cache LRU limitado (evita consumo excessivo de RAM em festas longas)
+  const MAX_CACHE = 24;
+  const cache = new Map();
+
+  function renderQr(canvas, text) {
+    if (!text || typeof qrcode !== 'function') return;
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    const size = canvas.width;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#111118';
+    const cell = size / n;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(Math.floor(c * cell), Math.floor(r * cell), Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+  }
+
+  async function getJson(url) {
+    for (let i = 1; i <= 3; i++) {
+      try {
+        const r = await fetch(url);
+        return await r.json();
+      } catch (_) {
+        await new Promise(res => setTimeout(res, 1000 * i));
+      }
+    }
+    throw new Error('Sem conexão com a internet.');
+  }
+
+  function loadPhoto(id) {
+    if (cache.has(id)) {
+      const val = cache.get(id);
+      cache.delete(id);
+      cache.set(id, val);
+      return val;
+    }
+    const p = getJson(`${API}?api=wallphoto&e=${EVENT}&id=${encodeURIComponent(id)}`).then(res => {
+      if (!res.ok) throw new Error(res.error);
+      return `data:${res.mime};base64,${res.data}`;
+    });
+    p.catch(() => cache.delete(id));
+    cache.set(id, p);
+    if (cache.size > MAX_CACHE) {
+      const oldest = cache.keys().next().value;
+      cache.delete(oldest);
+    }
+    return p;
+  }
+
+  function formatTime(iso) {
+    try {
+      return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    } catch (_) { return ''; }
+  }
+
+  function updateQrArea(info) {
+    const isVoting = info.votingStatus === 'open';
+    const targetUrl = isVoting ? info.voteLink : info.guestLink;
+    $('qrCorner').classList.toggle('voting', isVoting);
+    $('qrTitle').textContent = isVoting ? '⭐ Votação aberta!' : 'Apareça no telão!';
+    $('qrDesc').textContent = isVoting
+      ? 'Escaneie para votar na melhor foto da noite.'
+      : 'Aponte a câmera e envie sua foto sem baixar app.';
+    if (targetUrl && targetUrl !== lastQrUrl) {
+      lastQrUrl = targetUrl;
+      renderQr($('cornerQr'), targetUrl);
+      renderQr($('bigQr'), info.guestLink);
+    }
+  }
+
+  function startSlideTimer() {
+    clearTimeout(slideTimer);
+    cancelAnimationFrame(progressRaf);
+    const fill = $('progressFill');
+    if (paused || photos.length <= 1) {
+      fill.style.width = paused ? fill.style.width : '100%';
+      return;
+    }
+    const dur = SPEEDS[speedIdx];
+    const started = performance.now();
+    const step = now => {
+      const pct = Math.min(100, ((now - started) / dur) * 100);
+      fill.style.width = pct + '%';
+      if (pct < 100) progressRaf = requestAnimationFrame(step);
+    };
+    progressRaf = requestAnimationFrame(step);
+    slideTimer = setTimeout(() => nextPhoto(), dur);
+  }
+
+  async function showPhoto(item, isFresh) {
+    if (!item) return;
+    $('badgeNew').hidden = !isFresh;
+    if (item.challenge) {
+      $('badgeCh').hidden = false;
+      $('badgeCh').textContent = '🎯 ' + item.challenge;
+    } else {
+      $('badgeCh').hidden = true;
+    }
+    $('creditWho').textContent = '📸 ' + item.guest;
+    const pos = photos.findIndex(p => p.id === item.id) + 1;
+    const hora = formatTime(item.at);
+    $('creditMeta').textContent = (hora ? `Enviada às ${hora} · ` : '') + `Foto ${pos || 1} de ${photos.length}`;
+
+    try {
+      const dataUrl = await loadPhoto(item.id);
+      const frame = $('photoFrame');
+      const img = new Image();
+      img.alt = `Foto enviada por ${item.guest}`;
+      img.onload = () => {
+        frame.innerHTML = '';
+        frame.appendChild(img);
+        $('backdrop').style.backgroundImage = `url("${dataUrl}")`;
+        $('backdrop').classList.add('on');
+        requestAnimationFrame(() => img.classList.add('show'));
+      };
+      img.src = dataUrl;
+    } catch (_) {
+      // Se falhar uma foto, avança após 2s
+      setTimeout(() => { if (!paused && photos.length > 1) nextPhoto(); }, 2000);
+      return;
+    }
+
+    // Pré-carrega a próxima foto da fila
+    const upcoming = priorityQueue[0] || photos[(idx + 1) % photos.length];
+    if (upcoming && upcoming.id !== item.id) loadPhoto(upcoming.id).catch(() => {});
+
+    startSlideTimer();
+  }
+
+  function nextPhoto() {
+    if (!photos.length) return;
+    if (priorityQueue.length) {
+      const fresh = priorityQueue.shift();
+      const found = photos.findIndex(p => p.id === fresh.id);
+      if (found >= 0) idx = found;
+      showPhoto(fresh, true);
+      return;
+    }
+    idx = (idx + 1) % photos.length;
+    showPhoto(photos[idx], false);
+  }
+
+  function prevPhoto() {
+    if (!photos.length) return;
+    idx = (idx - 1 + photos.length) % photos.length;
+    showPhoto(photos[idx], false);
+  }
+
+  async function syncWall(initial) {
+    if (document.hidden && !initial) return;
+    let info;
+    try {
+      info = await getJson(`${API}?api=wall&e=${EVENT}`);
+    } catch (e) {
+      if (initial) {
+        $('centerTitle').textContent = 'Sem conexão';
+        $('centerDesc').textContent = 'Verifique a internet do computador/TV e tente novamente.';
+      }
+      return;
+    }
+    if (!info.ok) {
+      $('centerTitle').textContent = 'Festa não encontrada';
+      $('centerDesc').textContent = 'Confira o link do Telão no painel do organizador.';
+      return;
+    }
+
+    document.title = `Telão ao vivo · ${info.name}`;
+    $('evTitle').textContent = info.name;
+    $('evSub').textContent = 'Telão ao vivo · Foto Festa';
+    $('liveStats').textContent = `${info.total} ${info.total === 1 ? 'foto' : 'fotos'} · ${info.guests} ${info.guests === 1 ? 'convidado' : 'convidados'}`;
+    updateQrArea(info);
+
+    const incoming = info.photos || [];
+    if (!incoming.length) {
+      $('wallUi').hidden = true;
+      $('centerScreen').hidden = false;
+      $('centerTitle').textContent = info.name;
+      $('centerDesc').textContent = 'O Telão ao vivo já está pronto! Assim que a primeira foto chegar, ela aparece aqui automaticamente.';
+      $('bigQrWrap').hidden = false;
+      $('centerHint').hidden = false;
+      return;
+    }
+
+    const wasEmpty = photos.length === 0;
+    if (!wasEmpty) {
+      // Detecta fotos novas e coloca na fila prioritária
+      incoming.forEach(p => {
+        if (!knownIds.has(p.id)) {
+          knownIds.add(p.id);
+          priorityQueue.push(p);
+        }
+      });
+    } else {
+      incoming.forEach(p => knownIds.add(p.id));
+    }
+
+    photos = incoming;
+
+    if (wasEmpty) {
+      $('centerScreen').hidden = true;
+      $('wallUi').hidden = false;
+      idx = 0;
+      showPhoto(photos[0], false);
+    }
+  }
+
+  // Controles e atalhos de teclado
+  $('btnPrev').onclick = () => prevPhoto();
+  $('btnNext').onclick = () => nextPhoto();
+  $('btnPause').onclick = () => {
+    paused = !paused;
+    $('btnPause').setAttribute('aria-pressed', String(paused));
+    $('btnPause').textContent = paused ? '▶ Retomar' : '⏸ Pausar';
+    startSlideTimer();
+  };
+  $('btnSpeed').onclick = () => {
+    speedIdx = (speedIdx + 1) % SPEEDS.length;
+    $('btnSpeed').textContent = (SPEEDS[speedIdx] / 1000) + 's';
+    startSlideTimer();
+  };
+  $('btnQr').onclick = () => {
+    showQr = !showQr;
+    $('btnQr').setAttribute('aria-pressed', String(showQr));
+    $('qrCorner').hidden = !showQr;
+  };
+  $('btnFs').onclick = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen && document.exitFullscreen();
+    }
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); $('btnPause').click(); }
+    if (e.key === 'ArrowRight') nextPhoto();
+    if (e.key === 'ArrowLeft') prevPhoto();
+    if (e.key === 'q' || e.key === 'Q') $('btnQr').click();
+    if (e.key === 'f' || e.key === 'F') $('btnFs').click();
+  });
+
+  // Esconde controles e cursor após 3s sem mover o mouse
+  let idleT;
+  const wake = () => {
+    document.body.classList.remove('idle');
+    clearTimeout(idleT);
+    idleT = setTimeout(() => document.body.classList.add('idle'), 3000);
+  };
+  ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
+  wake();
+
+  // Inicialização
+  if (!EVENT) {
+    $('centerTitle').textContent = 'Link incompleto';
+    $('centerDesc').textContent = 'Abra o Telão ao vivo usando o botão "Telão" no painel do organizador.';
+  } else {
+    syncWall(true);
+    setInterval(() => syncWall(false), 15000);
+  }
+</script>
+</body>
+</html>

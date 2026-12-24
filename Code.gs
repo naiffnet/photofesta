@@ -59,13 +59,24 @@ function doGet(e) {
     });
   }
 
-  // Votação da melhor foto: lista de candidatas, foto de uma candidata e resultado.
-  if (p.api === 'candidates' || p.api === 'photo' || p.api === 'mine' || p.api === 'thumb') {
+  // Votação da melhor foto, Telão ao vivo, Painel da festa e Ambiente do Aniversariante.
+  if (
+    p.api === 'candidates' || p.api === 'photo' || p.api === 'mine' || p.api === 'thumb' ||
+    p.api === 'wall' || p.api === 'wallphoto' ||
+    p.api === 'host_get' || p.api === 'host_votephoto' ||
+    p.api === 'honoree_photos' || p.api === 'honoree_photo'
+  ) {
     try {
       const info = p.e ? getEvent_(p.e) : null;
       if (!info) throw new Error('Festa não encontrada.');
       if (p.api === 'mine') return json_(myPhotos_(p.e, info, p.f));
       if (p.api === 'thumb') return json_(myThumb_(info, p.f, p.id));
+      if (p.api === 'wall') return json_(wallList_(p.e, info));
+      if (p.api === 'wallphoto') return json_(wallPhoto_(info, p.id));
+      if (p.api === 'host_get') return json_(hostGet_(p.e, info, p.k));
+      if (p.api === 'host_votephoto') return json_(hostVotePhoto_(p.e, info, p.k, p.id));
+      if (p.api === 'honoree_photos') return json_(honoreePhotos_(info, p.t));
+      if (p.api === 'honoree_photo') return json_(honoreePhoto_(info, p.t, p.id));
       return json_(p.api === 'photo'
         ? votePhoto_(p.e, info, p.id)
         : listCandidates_(p.e, info, p.f, p.v));
@@ -116,6 +127,8 @@ function doPost(e) {
     if (body.action === 'nominate') return json_(nominatePhoto_(body));
     if (body.action === 'vote') return json_(castVote_(body));
     if (body.action === 'delete') return json_(deletePhoto_(body));
+    if (body.action === 'host_update') return json_(hostUpdate_(body));
+    if (body.action === 'host_voting') return json_(hostVoting_(body));
     throw new Error('Ação inválida.');
   } catch (err) {
     return json_({ ok: false, error: (err && err.message) || 'Erro ao enviar.' });
@@ -343,6 +356,159 @@ function myThumb_(ev, folderId, fileId) {
   return { ok: true, mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) };
 }
 
+// ---------------------------------------------------------------- painel da festa e ambiente do aniversariante
+
+function ensureKeys_(id, ev) {
+  let dirty = false;
+  if (!ev.hostKey) { ev.hostKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
+  if (!ev.honoreeKey) { ev.honoreeKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
+  if (ev.adminRole !== 'producer' && ev.adminRole !== 'host') { ev.adminRole = 'host'; dirty = true; }
+  if (dirty) saveEvent_(id, ev);
+  return ev;
+}
+
+function checkHostKey_(id, ev, key) {
+  ensureKeys_(id, ev);
+  if (!key || !timingSafeEqual_(ev.hostKey, String(key))) {
+    Utilities.sleep(600);
+    throw new Error('Link de acesso ao painel da festa inválido.');
+  }
+}
+
+function hostGet_(id, ev, key) {
+  checkHostKey_(id, ev, key);
+  const pub = publicEvent_(id, ev);
+  const data = readVotes_(ev).data;
+  const names = {};
+  const ranking = ranking_(data).map((r, i) => {
+    if (!(r.owner in names)) {
+      try { names[r.owner] = DriveApp.getFolderById(r.owner).getName(); } catch (_) { names[r.owner] = '—'; }
+    }
+    return { id: r.id, pos: i + 1, avg: r.avg, count: r.count, guest: names[r.owner] };
+  });
+  return {
+    ok: true,
+    event: pub,
+    voting: {
+      status: votingStatus_(ev),
+      voters: Object.keys(data.votes || {}).length,
+      ranking: ranking,
+    },
+  };
+}
+
+function hostVotePhoto_(id, ev, key, copyId) {
+  checkHostKey_(id, ev, key);
+  return votePhoto_(id, ev, copyId, true);
+}
+
+function hostUpdate_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    if (!fresh) throw new Error('Festa não encontrada.');
+    if (typeof body.active === 'boolean') fresh.active = body.active;
+    if (body.cfg) {
+      const cfg = body.cfg;
+      const name = String(cfg.name || fresh.name || '').trim().slice(0, 80);
+      if (name.length < 3) throw new Error('Escreva o nome da festa (mínimo 3 letras).');
+      const clean = cleanConfig_(cfg);
+      if (name !== fresh.name) {
+        try { DriveApp.getFolderById(fresh.folderId).setName(name); } catch (_) {}
+      }
+      Object.assign(fresh, clean, { name: name });
+    } else if (body.adminRole === 'producer' || body.adminRole === 'host') {
+      fresh.adminRole = body.adminRole;
+    }
+    ensureKeys_(id, fresh);
+    saveEvent_(id, fresh);
+    return hostGet_(id, fresh, fresh.hostKey);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function hostVoting_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    if (body.mode === 'start') {
+      const pick = Math.max(1, Math.min(60, parseInt(body.minutes, 10) || fresh.votingPick || 1));
+      fresh.features = Object.assign({}, eventFeatures_(fresh), { voting: true });
+      fresh.votingPick = pick;
+      fresh.votingStart = new Date(Date.now() + pick * 60000).toISOString();
+      if (fresh.votingEnd && Date.parse(fresh.votingEnd) <= Date.parse(fresh.votingStart)) fresh.votingEnd = '';
+    } else if (body.mode === 'end') {
+      const now = Date.now();
+      if (!fresh.votingStart || Date.parse(fresh.votingStart) > now) fresh.votingStart = new Date(now - 1000).toISOString();
+      fresh.votingEnd = new Date(now).toISOString();
+    } else {
+      throw new Error('Ação de votação inválida.');
+    }
+    saveEvent_(id, fresh);
+    return hostGet_(id, fresh, fresh.hostKey);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Ambiente do Aniversariante (somente quando adminRole === 'producer'): fotos aleatórias SEM identificação. */
+function honoreePhotos_(ev, token) {
+  if (ev.adminRole !== 'producer') {
+    return { ok: false, disabled: true, name: ev.name, error: 'Este ambiente só fica ativo quando a festa é administrada pelo produtor.' };
+  }
+  if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
+    Utilities.sleep(600);
+    throw new Error('Link do ambiente do aniversariante inválido.');
+  }
+  const eventFolder = DriveApp.getFolderById(ev.folderId);
+  const ids = [];
+  const folders = eventFolder.getFolders();
+  while (folders.hasNext()) {
+    const gf = folders.next();
+    if (gf.isTrashed() || gf.getName() === VOTE_FOLDER) continue;
+    const files = gf.getFiles();
+    while (files.hasNext()) {
+      const f = files.next();
+      const fname = f.getName();
+      if (f.isTrashed() || fname.indexOf('00_SELFIE') === 0 || !/^image\//.test(f.getMimeType())) continue;
+      ids.push(f.getId());
+    }
+  }
+  // Embaralha aleatoriamente (Fisher-Yates) e não envia NENHUM dado de autoria
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+  }
+  return {
+    ok: true,
+    name: ev.name,
+    total: ids.length,
+    photos: ids.slice(0, 60).map(fid => ({ id: fid })),
+  };
+}
+
+function honoreePhoto_(ev, token, fileId) {
+  if (ev.adminRole !== 'producer') throw new Error('Ambiente do aniversariante desativado.');
+  if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
+    Utilities.sleep(600);
+    throw new Error('Acesso inválido.');
+  }
+  return wallPhoto_(ev, fileId);
+}
+
 function readVotes_(ev) {
   if (ev.voteFileId) {
     try {
@@ -521,6 +687,243 @@ function getVotePhoto(senha, id, copyId) {
   return votePhoto_(id, ev, copyId, true);
 }
 
+// ---------------------------------------------------------------- telão ao vivo
+
+/** Lista as fotos da festa (sem selfies de entrada) para o Telão ao vivo. */
+function wallList_(id, ev) {
+  const eventFolder = DriveApp.getFolderById(ev.folderId);
+  const challenges = eventConfig_(ev).challenges || [];
+  const chBySlug = {};
+  challenges.forEach(c => {
+    const slug = sanitize_(c.title) || c.id;
+    chBySlug[slug] = c.title;
+  });
+
+  const photos = [];
+  let guestsWithPhotos = 0;
+  const folders = eventFolder.getFolders();
+  while (folders.hasNext()) {
+    const gf = folders.next();
+    if (gf.isTrashed() || gf.getName() === VOTE_FOLDER) continue;
+    const guestName = gf.getName();
+    let count = 0;
+    const files = gf.getFiles();
+    while (files.hasNext()) {
+      const f = files.next();
+      const fname = f.getName();
+      if (f.isTrashed() || fname.indexOf('00_SELFIE') === 0 || !/^image\//.test(f.getMimeType())) continue;
+      count++;
+      let chTitle = '';
+      const m = fname.match(/_DESAFIO-([^_]+)_/);
+      if (m && m[1]) chTitle = chBySlug[m[1]] || m[1].replace(/-/g, ' ');
+      photos.push({
+        id: f.getId(),
+        guest: guestName,
+        challenge: chTitle,
+        at: f.getDateCreated().toISOString(),
+      });
+    }
+    if (count > 0) guestsWithPhotos++;
+  }
+
+  photos.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const site = getSiteUrl_();
+  const base = site + (/\/$/.test(site) ? '' : '/');
+  return {
+    ok: true,
+    name: ev.name,
+    status: eventStatus_(ev),
+    votingStatus: votingStatus_(ev),
+    guestLink: eventLink_(site, id),
+    voteLink: eventLink_(base + 'votar/', id),
+    total: photos.length,
+    guests: guestsWithPhotos,
+    photos: photos.slice(0, 300),
+  };
+}
+
+/** Entrega uma foto da festa para o Telão ao vivo (validando que pertence à festa e não é selfie). */
+function wallPhoto_(ev, fileId) {
+  fileId = String(fileId || '');
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId)) throw new Error('Foto inválida.');
+  const file = DriveApp.getFileById(fileId);
+  if (file.isTrashed() || file.getName().indexOf('00_SELFIE') === 0 || !/^image\//.test(file.getMimeType())) {
+    throw new Error('Foto indisponível.');
+  }
+  let belongs = false;
+  const parents = file.getParents();
+  while (parents.hasNext()) {
+    const p = parents.next();
+    if (!p.isTrashed() && p.getName() !== VOTE_FOLDER && isInFolder_(p, ev.folderId)) {
+      belongs = true;
+      break;
+    }
+  }
+  if (!belongs) throw new Error('Foto não encontrada nesta festa.');
+
+  let blob = null;
+  if (file.getSize() <= 6 * 1024 * 1024) {
+    blob = file.getBlob();
+  } else {
+    try { blob = file.getThumbnail(); } catch (_) {}
+    if (!blob) blob = file.getBlob();
+  }
+  return { ok: true, mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+// ---------------------------------------------------------------- painel da festa e ambiente do aniversariante
+
+function ensureKeys_(id, ev) {
+  let dirty = false;
+  if (!ev.hostKey) { ev.hostKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
+  if (!ev.honoreeKey) { ev.honoreeKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
+  if (ev.adminRole !== 'producer' && ev.adminRole !== 'host') { ev.adminRole = 'host'; dirty = true; }
+  if (dirty) saveEvent_(id, ev);
+  return ev;
+}
+
+function checkHostKey_(id, ev, key) {
+  ensureKeys_(id, ev);
+  if (!key || !timingSafeEqual_(ev.hostKey, String(key))) {
+    Utilities.sleep(600);
+    throw new Error('Link de acesso ao painel da festa inválido.');
+  }
+}
+
+function hostGet_(id, ev, key) {
+  checkHostKey_(id, ev, key);
+  const pub = publicEvent_(id, ev);
+  const data = readVotes_(ev).data;
+  const names = {};
+  const ranking = ranking_(data).map((r, i) => {
+    if (!(r.owner in names)) {
+      try { names[r.owner] = DriveApp.getFolderById(r.owner).getName(); } catch (_) { names[r.owner] = '—'; }
+    }
+    return { id: r.id, pos: i + 1, avg: r.avg, count: r.count, guest: names[r.owner] };
+  });
+  return {
+    ok: true,
+    event: pub,
+    voting: {
+      status: votingStatus_(ev),
+      voters: Object.keys(data.votes || {}).length,
+      ranking: ranking,
+    },
+  };
+}
+
+function hostVotePhoto_(id, ev, key, copyId) {
+  checkHostKey_(id, ev, key);
+  return votePhoto_(id, ev, copyId, true);
+}
+
+function hostUpdate_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    if (!fresh) throw new Error('Festa não encontrada.');
+    if (typeof body.active === 'boolean') fresh.active = body.active;
+    if (body.cfg) {
+      const cfg = body.cfg;
+      const name = String(cfg.name || fresh.name || '').trim().slice(0, 80);
+      if (name.length < 3) throw new Error('Escreva o nome da festa (mínimo 3 letras).');
+      const clean = cleanConfig_(cfg);
+      if (name !== fresh.name) {
+        try { DriveApp.getFolderById(fresh.folderId).setName(name); } catch (_) {}
+      }
+      Object.assign(fresh, clean, { name: name });
+    } else if (body.adminRole === 'producer' || body.adminRole === 'host') {
+      fresh.adminRole = body.adminRole;
+    }
+    ensureKeys_(id, fresh);
+    saveEvent_(id, fresh);
+    return hostGet_(id, fresh, fresh.hostKey);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function hostVoting_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    if (body.mode === 'start') {
+      const pick = Math.max(1, Math.min(60, parseInt(body.minutes, 10) || fresh.votingPick || 1));
+      fresh.features = Object.assign({}, eventFeatures_(fresh), { voting: true });
+      fresh.votingPick = pick;
+      fresh.votingStart = new Date(Date.now() + pick * 60000).toISOString();
+      if (fresh.votingEnd && Date.parse(fresh.votingEnd) <= Date.parse(fresh.votingStart)) fresh.votingEnd = '';
+    } else if (body.mode === 'end') {
+      const now = Date.now();
+      if (!fresh.votingStart || Date.parse(fresh.votingStart) > now) fresh.votingStart = new Date(now - 1000).toISOString();
+      fresh.votingEnd = new Date(now).toISOString();
+    } else {
+      throw new Error('Ação de votação inválida.');
+    }
+    saveEvent_(id, fresh);
+    return hostGet_(id, fresh, fresh.hostKey);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Ambiente do Aniversariante (somente quando adminRole === 'producer'): fotos aleatórias SEM identificação. */
+function honoreePhotos_(ev, token) {
+  if (ev.adminRole !== 'producer') {
+    return { ok: false, disabled: true, name: ev.name, error: 'Este ambiente só fica ativo quando a festa é administrada pelo produtor.' };
+  }
+  if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
+    Utilities.sleep(600);
+    throw new Error('Link do ambiente do aniversariante inválido.');
+  }
+  const eventFolder = DriveApp.getFolderById(ev.folderId);
+  const ids = [];
+  const folders = eventFolder.getFolders();
+  while (folders.hasNext()) {
+    const gf = folders.next();
+    if (gf.isTrashed() || gf.getName() === VOTE_FOLDER) continue;
+    const files = gf.getFiles();
+    while (files.hasNext()) {
+      const f = files.next();
+      const fname = f.getName();
+      if (f.isTrashed() || fname.indexOf('00_SELFIE') === 0 || !/^image\//.test(f.getMimeType())) continue;
+      ids.push(f.getId());
+    }
+  }
+  // Embaralha aleatoriamente (Fisher-Yates) e não envia NENHUM dado de autoria
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+  }
+  return {
+    ok: true,
+    name: ev.name,
+    total: ids.length,
+    photos: ids.slice(0, 60).map(fid => ({ id: fid })),
+  };
+}
+
+function honoreePhoto_(ev, token, fileId) {
+  if (ev.adminRole !== 'producer') throw new Error('Ambiente do aniversariante desativado.');
+  if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
+    Utilities.sleep(600);
+    throw new Error('Acesso inválido.');
+  }
+  return wallPhoto_(ev, fileId);
+}
+
 // ---------------------------------------------------------------- administração
 
 /** Configura a senha inicial no primeiro acesso ao painel e prepara a pasta no Drive. */
@@ -620,6 +1023,8 @@ function createEvent(senha, cfg) {
       name: name,
       folderId: folder.getId(),
       active: true,
+      hostKey: Utilities.getUuid().replace(/-/g, '').slice(0, 16),
+      honoreeKey: Utilities.getUuid().replace(/-/g, '').slice(0, 16),
       created: new Date().toISOString(),
     }, clean);
     const id = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
@@ -875,6 +1280,7 @@ function cleanConfig_(cfg) {
   }
 
   return {
+    adminRole: cfg.adminRole === 'producer' ? 'producer' : 'host',
     features: features,
     votingStart: votingStart,
     votingEnd: votingEnd,
@@ -957,11 +1363,14 @@ function listEventsInternal_() {
 }
 
 function publicEvent_(id, ev, baseUrl) {
+  ensureKeys_(id, ev);
   const url = getSiteUrl_() || baseUrl || getAppUrl_();
+  const base = url + (/\/$/.test(url) ? '' : '/');
   const cfg = eventConfig_(ev);
   return {
     id: id,
     name: ev.name,
+    adminRole: ev.adminRole === 'producer' ? 'producer' : 'host',
     features: cfg.features,
     selfieText: cfg.selfieText,
     startsAt: cfg.startsAt,
@@ -976,7 +1385,10 @@ function publicEvent_(id, ev, baseUrl) {
     active: ev.active,
     created: ev.created,
     link: eventLink_(url, id),
-    voteLink: eventLink_(url + (/\/$/.test(url) ? '' : '/') + 'votar/', id),
+    voteLink: eventLink_(base + 'votar/', id),
+    screenLink: eventLink_(base + 'telao/', id),
+    hostPanelLink: base + 'painel/?e=' + id + '&k=' + ev.hostKey,
+    honoreeLink: base + 'aniversariante/?e=' + id + '&t=' + ev.honoreeKey,
     folderUrl: 'https://drive.google.com/drive/folders/' + ev.folderId,
   };
 }

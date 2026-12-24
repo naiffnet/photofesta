@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ambiente do Aniversariante – Foto Festa</title>
+  <link rel="icon" type="image/svg+xml" href="../conheca/img/logo.svg">
+  <meta name="theme-color" content="#0b0b10">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0b10;
+      --surface: rgba(18, 18, 28, 0.85);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f7f7fb;
+      --muted: #bcbcd0;
+      --pink: #d61f69;
+      --violet: #5b3ce6;
+      --lime: #c6ff3d;
+      --display: "Bricolage Grotesque", system-ui, sans-serif;
+      --sans: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(640px circle at 15% 6%, rgba(255, 61, 139, 0.18), transparent 65%),
+        radial-gradient(640px circle at 85% 15%, rgba(123, 92, 255, 0.2), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 70px;
+    }
+
+    .head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 28px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(198, 255, 61, 0.12);
+      border: 1px solid rgba(198, 255, 61, 0.35);
+      color: var(--lime);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .brand img { width: 22px; height: 22px; }
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 14px 0 10px;
+    }
+    .sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font: 700 0.92rem var(--sans);
+      cursor: pointer;
+      transition: transform 0.16s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-lime { background: var(--lime); color: #0b0b10; }
+    .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (min-width: 680px) {
+      .grid { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    }
+    @media (min-width: 980px) {
+      .grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .tile {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--lime);
+    }
+    .tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .tile img.in { opacity: 1; }
+    .spin {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: var(--lime);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty {
+      max-width: 520px;
+      margin: 24px auto 0;
+      padding: 32px 24px;
+      border-radius: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Visualização ampliada nativa (<dialog>) */
+    dialog.lightbox {
+      width: min(94vw, 960px);
+      max-height: 92dvh;
+      margin: auto;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 22px;
+      background: #0d0d14;
+      color: #fff;
+      overflow: hidden;
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(5, 5, 8, 0.86);
+      backdrop-filter: blur(8px);
+    }
+    .lb-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: #08080c;
+      min-height: 55vh;
+    }
+    .lb-wrap img {
+      max-width: 100%;
+      max-height: 82dvh;
+      object-fit: contain;
+      display: block;
+    }
+    .lb-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #12121d;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <span class="brand">
+      <img src="../conheca/img/logo.svg" alt="" aria-hidden="true">
+      Ambiente do Aniversariante · Fotos Surpresa
+    </span>
+    <h1 id="evTitle">Carregando…</h1>
+    <p class="sub" id="evSub">Cliques aleatórios enviados pelos seus convidados — sem identificação de quem tirou, para você curtir a surpresa!</p>
+    <div class="actions" id="actions" hidden>
+      <button type="button" class="btn btn-lime" id="shuffleBtn">🎲 Embaralhar novas fotos</button>
+    </div>
+  </header>
+
+  <section class="empty" id="msgBox" hidden>
+    <p id="msgText" style="margin:0;"></p>
+  </section>
+
+  <section class="grid" id="grid" aria-label="Fotos aleatórias sem identificação"></section>
+</main>
+
+<dialog class="lightbox" id="lightbox" closedby="any" aria-label="Foto ampliada">
+  <div class="lb-wrap">
+    <img id="lbImg" alt="Foto surpresa da festa">
+  </div>
+  <div class="lb-bar">
+    <span>✨ Foto anônima da sua festa</span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-ghost" style="min-height:36px;padding:0 14px;" id="lbPrev">◀</button>
+      <button type="button" class="btn btn-ghost" style="min-height:36px;padding:0 14px;" id="lbNext">▶</button>
+      <button type="button" class="btn btn-lime" style="min-height:36px;padding:0 14px;" id="lbClose">Fechar</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const API = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA/exec';
+  const $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  const EVENT = (qs.get('e') || '').replace(/[^a-f0-9]/g, '');
+  const TOKEN = (qs.get('t') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+
+  let photos = [];
+  let lbIdx = 0;
+  const cache = new Map();
+
+  async function apiGet(params) {
+    const r = await fetch(API + '?' + new URLSearchParams(params).toString());
+    return r.json();
+  }
+
+  function loadPhoto(id) {
+    if (cache.has(id)) return cache.get(id);
+    const p = apiGet({ api: 'honoree_photo', e: EVENT, t: TOKEN, id }).then(res => {
+      if (!res.ok) throw new Error(res.error);
+      return `data:${res.mime};base64,${res.data}`;
+    });
+    p.catch(() => cache.delete(id));
+    cache.set(id, p);
+    return p;
+  }
+
+  function openLightbox(i) {
+    if (!photos[i]) return;
+    lbIdx = i;
+    $('lbImg').removeAttribute('src');
+    if (!$('lightbox').open) $('lightbox').showModal();
+    loadPhoto(photos[i].id).then(url => {
+      if (lbIdx === i) $('lbImg').src = url;
+    }).catch(() => {});
+  }
+
+  $('lbClose').onclick = () => $('lightbox').close();
+  $('lbPrev').onclick = () => openLightbox((lbIdx - 1 + photos.length) % photos.length);
+  $('lbNext').onclick = () => openLightbox((lbIdx + 1) % photos.length);
+  $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) $('lightbox').close(); });
+  document.addEventListener('keydown', e => {
+    if (!$('lightbox').open) return;
+    if (e.key === 'ArrowLeft') $('lbPrev').click();
+    if (e.key === 'ArrowRight') $('lbNext').click();
+  });
+
+  function renderGrid() {
+    const grid = $('grid');
+    grid.innerHTML = '';
+    const batch = photos.slice(0, 16);
+    batch.forEach((p, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tile';
+      btn.setAttribute('aria-label', `Abrir foto surpresa ${i + 1}`);
+      btn.innerHTML = '<span class="spin" aria-hidden="true"></span>';
+      btn.onclick = () => openLightbox(i);
+      grid.appendChild(btn);
+
+      loadPhoto(p.id).then(url => {
+        const img = new Image();
+        img.alt = 'Foto surpresa da festa';
+        img.onload = () => {
+          img.classList.add('in');
+          const sp = btn.querySelector('.spin');
+          if (sp) sp.remove();
+        };
+        img.src = url;
+        btn.appendChild(img);
+      }).catch(() => {});
+    });
+  }
+
+  async function fetchRandom() {
+    $('shuffleBtn').disabled = true;
+    try {
+      const res = await apiGet({ api: 'honoree_photos', e: EVENT, t: TOKEN });
+      if (!res.ok) {
+        $('evTitle').textContent = res.name || 'Ambiente indisponível';
+        $('actions').hidden = true;
+        $('grid').innerHTML = '';
+        $('msgBox').hidden = false;
+        $('msgText').textContent = res.error || 'Não foi possível carregar as fotos.';
+        return;
+      }
+      document.title = `Fotos Surpresa · ${res.name}`;
+      $('evTitle').textContent = res.name;
+      photos = res.photos || [];
+      if (!photos.length) {
+        $('actions').hidden = false;
+        $('grid').innerHTML = '';
+        $('msgBox').hidden = false;
+        $('msgText').textContent = 'Assim que os convidados começarem a fotografar, cliques aleatórios e sem identificação vão aparecer aqui! 📸';
+        return;
+      }
+      $('msgBox').hidden = true;
+      $('actions').hidden = false;
+      $('evSub').textContent = `${res.total} foto(s) na festa — exibindo cliques aleatórios sem identificação de quem tirou.`;
+      renderGrid();
+    } catch (e) {
+      $('msgBox').hidden = false;
+      $('msgText').textContent = 'Sem conexão no momento. Tente novamente em instantes.';
+    } finally {
+      $('shuffleBtn').disabled = false;
+    }
+  }
+
+  $('shuffleBtn').onclick = fetchRandom;
+
+  if (!EVENT || !TOKEN) {
+    $('evTitle').textContent = 'Link incompleto';
+    $('msgBox').hidden = false;
+    $('msgText').textContent = 'Peça o link do Ambiente do Aniversariante ao produtor da festa.';
+  } else {
+    fetchRandom();
+  }
+</script>
+</body>
+</html>

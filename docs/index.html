@@ -361,6 +361,7 @@
 
   const $ = id => document.getElementById(id);
   const EVENT = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-f0-9]/g, '');
+  if (!EVENT) location.replace('conheca/');
   const store = {
     get: k => localStorage.getItem('ff_' + EVENT + '_' + k),
     set: (k, v) => localStorage.setItem('ff_' + EVENT + '_' + k, v),

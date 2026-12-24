@@ -183,6 +183,13 @@
         <small>Ex.: 15 anos da Mariana · Casamento de Ana e Pedro</small>
         <input id="evName" maxlength="80">
       </label>
+      <label>Quem administra esta festa?
+        <small>No modo Produtor, é liberado um ambiente separado para o aniversariante ver fotos aleatórias sem identificação.</small>
+        <select id="evAdminRole" style="width:100%;margin-top:6px;">
+          <option value="host">Aniversariante / Anfitrião</option>
+          <option value="producer">Produtor da festa (libera ambiente do aniversariante)</option>
+        </select>
+      </label>
       <div class="feat" data-feat="selfie">
         <div class="feat-h"><h3>Selfie de entrada</h3><label class="switch"><input type="checkbox" aria-label="Selfie de entrada"><span></span><em></em></label></div>
         <p class="hint top">Identifica quem tirou as fotos: fica como primeira foto na pasta do convidado.</p>
@@ -282,11 +289,22 @@
       <h2 id="resTitle">QR Code</h2>
       <img id="qrCard" alt="Cartão com o QR Code da festa">
       <div class="linkbox">
-        <input id="resLink" readonly aria-label="Link da festa">
+        <input id="resLink" readonly aria-label="Link dos convidados">
         <button class="btn ghost" id="copyBtn">Copiar link</button>
+      </div>
+      <div class="linkbox">
+        <input id="resHostLink" readonly aria-label="Link do painel do administrador da festa">
+        <button class="btn ghost" id="copyHostBtn" type="button">Copiar Painel da festa</button>
+      </div>
+      <div class="linkbox hidden" id="resHonoreeBox">
+        <input id="resHonoreeLink" readonly aria-label="Link do ambiente do aniversariante">
+        <button class="btn ghost" id="copyHonoreeBtn" type="button">Copiar Ambiente Aniversariante</button>
       </div>
       <div class="row">
         <a class="btn ghost" id="dlBtn" target="_self" download="qrcode-festa.png">Baixar cartão</a>
+        <a class="btn ghost" id="hostPanelBtn" target="_blank" rel="noopener">Abrir Painel da festa</a>
+        <a class="btn ghost hidden" id="honoreeBtn" target="_blank" rel="noopener">Ambiente do Aniversariante</a>
+        <a class="btn ghost" id="screenBtn" target="_blank" rel="noopener">Abrir Telão ao vivo</a>
         <a class="btn ghost" id="folderBtn" target="_blank" rel="noopener">Abrir pasta no Drive</a>
       </div>
       <p class="hint">Dica: se estiver no iPhone/Safari, você também pode tocar e segurar na imagem acima e escolher "Salvar em Fotos".</p>
@@ -638,6 +656,7 @@
     const f = (ev && ev.features) || NEW_FEATS;
     FEATS.forEach(k => setFeat(k, !!f[k]));
     $('evName').value = ev ? ev.name : '';
+    $('evAdminRole').value = (ev && ev.adminRole === 'producer') ? 'producer' : 'host';
     $('evSelfie').value = ev ? ev.selfieText : SELFIE_DEFAULT;
     $('evStart').value = toLocalInput(ev && ev.startsAt);
     $('evEnd').value = toLocalInput(ev && ev.endsAt);
@@ -693,6 +712,7 @@
   function readEditor() {
     return {
       name: $('evName').value.trim(),
+      adminRole: $('evAdminRole').value === 'producer' ? 'producer' : 'host',
       features: Object.fromEntries(FEATS.map(k => [k, getFeat(k)])),
       selfieText: $('evSelfie').value,
       votingStart: fromLocalInput($('evVoteStart').value),
@@ -736,6 +756,16 @@
     $('result').classList.remove('hidden');
     $('resTitle').textContent = 'QR Code · ' + ev.name;
     $('resLink').value = ev.link;
+    $('resHostLink').value = ev.hostPanelLink || '';
+    $('hostPanelBtn').href = ev.hostPanelLink || '#';
+    const isProd = ev.adminRole === 'producer';
+    $('resHonoreeBox').classList.toggle('hidden', !isProd);
+    $('honoreeBtn').classList.toggle('hidden', !isProd);
+    if (isProd) {
+      $('resHonoreeLink').value = ev.honoreeLink || '';
+      $('honoreeBtn').href = ev.honoreeLink || '#';
+    }
+    $('screenBtn').href = ev.screenLink;
     $('folderBtn').href = ev.folderUrl;
     $('qrCard').removeAttribute('src');
     $('result').scrollIntoView({ behavior: 'smooth' });
@@ -747,13 +777,18 @@
     $('dlBtn').download = 'QR - ' + ev.name.replace(/[\\/:*?"<>|]/g, '') + '.png';
   }
 
-  $('copyBtn').onclick = async () => {
-    const input = $('resLink');
-    try { await navigator.clipboard.writeText(input.value); }
-    catch (_) { input.select(); document.execCommand('copy'); }
-    $('copyBtn').textContent = 'Copiado ✓';
-    setTimeout(() => $('copyBtn').textContent = 'Copiar link', 1800);
+  const wireCopy = (btnId, inputId, label) => {
+    $(btnId).onclick = async () => {
+      const input = $(inputId);
+      try { await navigator.clipboard.writeText(input.value); }
+      catch (_) { input.select(); document.execCommand('copy'); }
+      $(btnId).textContent = 'Copiado ✓';
+      setTimeout(() => $(btnId).textContent = label, 1800);
+    };
   };
+  wireCopy('copyBtn', 'resLink', 'Copiar link');
+  wireCopy('copyHostBtn', 'resHostLink', 'Copiar Painel da festa');
+  wireCopy('copyHonoreeBtn', 'resHonoreeLink', 'Copiar Ambiente Aniversariante');
 
   function renderList(list) {
     const ul = $('events');
@@ -772,6 +807,7 @@
       const st = STATUS[ev.status] || STATUS[ev.active ? 'open' : 'closed'];
       b.appendChild(el('span', { className: 'tag ' + st[0], textContent: st[1] }));
       const parts = ['Criada em ' + new Date(ev.created).toLocaleDateString('pt-BR')];
+      parts.push(ev.adminRole === 'producer' ? 'Admin: Produtor da festa' : 'Admin: Aniversariante');
       const fe = ev.features || {};
       if (fe.schedule) parts.push('Envio: ' + (ev.startsAt ? fmt(ev.startsAt) : '…') + ' → ' + (ev.endsAt ? fmt(ev.endsAt) : '…'));
       const nc = (ev.challenges || []).length, nr = (ev.rewards || []).length;
@@ -783,6 +819,11 @@
       const row = el('div', { className: 'row' });
       row.style.marginTop = '0';
       const folder = el('a', { className: 'btn ghost', textContent: 'Pasta', href: ev.folderUrl, target: '_blank', rel: 'noopener' });
+      const screen = el('a', { className: 'btn ghost', textContent: 'Telão', href: ev.screenLink, target: '_blank', rel: 'noopener' });
+      const hostPanel = el('a', { className: 'btn ghost', textContent: 'Painel da festa', href: ev.hostPanelLink, target: '_blank', rel: 'noopener' });
+      const honoree = ev.adminRole === 'producer'
+        ? el('a', { className: 'btn ghost', textContent: 'Aniversariante', href: ev.honoreeLink, target: '_blank', rel: 'noopener' })
+        : null;
       const toggle = button(ev.active ? 'Encerrar envios' : 'Reabrir envios', async () => {
         toggle.disabled = true;
         try { await run('setEventActive', senha, ev.id, !ev.active); renderList(await run('listEvents', senha)); }
@@ -800,7 +841,9 @@
         } catch (e) { alert(e.message); del.disabled = false; }
       });
       del.classList.add('danger');
-      row.append(button('QR Code', () => showResult(ev)), edit);
+      row.append(button('QR Code', () => showResult(ev)), hostPanel);
+      if (honoree) row.append(honoree);
+      row.append(screen, edit);
       if (fe.voting) row.append(button('Votação', () => showVoting(ev)));
       row.append(folder, toggle, del);
       li.append(b, meta, row);

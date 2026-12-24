@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="ff-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff3d8b"/>
+      <stop offset="100%" stop-color="#7b5cff"/>
+    </linearGradient>
+    <linearGradient id="ff-lens" x1="20" y1="21" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff5ea0"/>
+      <stop offset="100%" stop-color="#9a7bff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ff-bg)"/>
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="12.25" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5"/>
+  <path d="M11.5 19.5C11.5 17.567 13.067 16 15 16H17.4L18.9 13.6C19.36 12.86 20.17 12.4 21.05 12.4H26.95C27.83 12.4 28.64 12.86 29.1 13.6L30.6 16H33C34.933 16 36.5 17.567 36.5 19.5V31.5C36.5 33.433 34.933 35 33 35H15C13.067 35 11.5 33.433 11.5 31.5V19.5Z" fill="#ffffff"/>
+  <circle cx="24" cy="25.5" r="6.4" fill="#131022"/>
+  <circle cx="24" cy="25.5" r="3.5" fill="url(#ff-lens)"/>
+  <circle cx="22.3" cy="23.8" r="1.25" fill="#ffffff" fill-opacity="0.92"/>
+  <circle cx="32.2" cy="19.6" r="1.25" fill="#ff3d8b"/>
+  <path d="M36.5 6.5L37.95 10.05L41.5 11.5L37.95 12.95L36.5 16.5L35.05 12.95L31.5 11.5L35.05 10.05L36.5 6.5Z" fill="#c6ff3d"/>
+</svg>

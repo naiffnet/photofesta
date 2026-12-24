@@ -1,0 +1,3164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Foto Festa – Interatividade real para sua festa | Desafios, prêmios e votação</title>
+  <meta name="description" content="Transforme sua festa ou evento corporativo em uma experiência interativa onde todos participam. Cole o link no grupo de WhatsApp ou use QR Code: desafios, recompensas reais e votação da melhor foto — grátis e sem app.">
+  <meta name="theme-color" content="#0b0b10">
+  <link rel="canonical" href="https://naiffnet.github.io/photofesta/conheca/">
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://naiffnet.github.io/photofesta/conheca/">
+  <meta property="og:title" content="Foto Festa – Coloque todos os convidados pra jogar | Grátis">
+  <meta property="og:description" content="Cole o link no grupo de WhatsApp dos convidados, ative desafios, prêmios reais e votação da melhor foto. Sua festa mais atrativa e você em evidência — sem app e sem custo.">
+  <meta property="og:image" content="https://naiffnet.github.io/photofesta/conheca/img/festa-valsa.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Foto Festa – Interatividade real para sua festa ou evento">
+  <meta name="twitter:description" content="Link no grupo de WhatsApp ou QR Code: desafios, recompensas e votação da melhor foto. Grátis e sem baixar app.">
+  <meta name="twitter:image" content="https://naiffnet.github.io/photofesta/conheca/img/festa-valsa.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    @layer reset, base, layout, components, animations;
+
+    @layer reset {
+      *, *::before, *::after {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 84px;
+        scrollbar-gutter: stable;
+        background: var(--bg);
+        color-scheme: dark;
+        interpolate-size: allow-keywords;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.6;
+        overflow-x: clip;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a { color: inherit; }
+
+      :focus-visible {
+        outline: 3px solid var(--lime);
+        outline-offset: 3px;
+      }
+    }
+
+    @layer base {
+      :root {
+        --bg: #0b0b10;
+        --bg-soft: #12121a;
+        --surface: rgba(16, 16, 26, 0.76);
+        --surface-strong: rgba(24, 24, 38, 0.88);
+        --border: rgba(255, 255, 255, 0.13);
+        --border-strong: rgba(255, 255, 255, 0.24);
+        --text: #f7f7fb;
+        --muted: #c2c2d4;
+        --pink: #ff3d8b;
+        --violet: #7b5cff;
+        --lime: #c6ff3d;
+        --danger: #ff7c9d;
+        --grad: linear-gradient(135deg, #d61f69 0%, #5b3ce6 100%);
+        --grad-accent: linear-gradient(135deg, #ff3d8b 0%, #7b5cff 100%);
+        --grad-soft: linear-gradient(135deg, rgba(255, 61, 139, 0.2), rgba(123, 92, 255, 0.2));
+        --display: "Bricolage Grotesque", system-ui, sans-serif;
+        --sans: "Inter", system-ui, -apple-system, sans-serif;
+        --radius-lg: 28px;
+        --radius-md: 20px;
+        --max: 1120px;
+        --shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .skip-link {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 100;
+        padding: 12px 18px;
+        border-radius: 999px;
+        background: var(--lime);
+        color: #0b0b10;
+        font-weight: 800;
+        text-decoration: none;
+        transform: translateY(-160%);
+        transition: transform 0.2s ease;
+      }
+      .skip-link:focus {
+        transform: translateY(0);
+      }
+
+      h1, h2, h3 {
+        font-family: var(--display);
+        letter-spacing: -0.025em;
+        margin: 0;
+        line-height: 1.06;
+        text-wrap: balance;
+      }
+
+      p {
+        text-wrap: pretty;
+      }
+
+      .grad-text {
+        background: linear-gradient(100deg, #ff6ea8 0%, #ff3d8b 30%, #a48bff 72%, #c6ff3d 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(198, 255, 61, 0.12);
+        border: 1px solid rgba(198, 255, 61, 0.35);
+        color: var(--lime);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+    }
+
+    @layer layout {
+      /* Photo mosaic background (same visual signature as the app) */
+      .photo-bg {
+        position: fixed;
+        inset: 0;
+        z-index: -3;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .photo-mosaic {
+        columns: 3;
+        column-gap: 4px;
+        transform: rotate(-6deg) scale(1.22);
+        transform-origin: center top;
+        margin-top: -54px;
+      }
+      .photo-mosaic img {
+        width: 100%;
+        margin-bottom: 4px;
+        object-fit: cover;
+        display: block;
+        break-inside: avoid;
+        opacity: 0;
+        transition: opacity 0.85s ease;
+      }
+      .photo-mosaic img.in {
+        opacity: 0.28;
+      }
+      .photo-shade {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(11, 11, 16, 0.72) 0%,
+          rgba(11, 11, 16, 0.84) 38%,
+          rgba(11, 11, 16, 0.9) 75%,
+          rgba(11, 11, 16, 0.94) 100%
+        );
+      }
+
+      /* GPU-friendly ambient lighting (pure radial-gradient, no expensive blur filter) */
+      .ambient {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(620px circle at 8% 8%, rgba(255, 61, 139, 0.22), transparent 68%),
+          radial-gradient(660px circle at 92% 24%, rgba(123, 92, 255, 0.22), transparent 70%);
+      }
+      .grid-bg {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+        background-size: 28px 28px;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.15) 60%, transparent 100%);
+        -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.15) 60%, transparent 100%);
+      }
+
+      .container {
+        width: 100%;
+        max-width: var(--max);
+        margin-inline: auto;
+        padding-inline: 20px;
+      }
+
+      section {
+        padding-block: 74px;
+        position: relative;
+      }
+
+      section:not(.hero) {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 680px;
+      }
+
+      .sec-head {
+        max-width: 720px;
+        margin: 0 auto 42px;
+        text-align: center;
+      }
+      .sec-head h2 {
+        font-size: clamp(1.95rem, 5vw, 3.05rem);
+        font-weight: 800;
+        margin: 16px 0 14px;
+      }
+      .sec-head p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1.04rem;
+      }
+    }
+
+    @layer components {
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 0 24px;
+        border-radius: 999px;
+        font-family: var(--sans);
+        font-size: 0.98rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.22s ease, background 0.2s ease, border-color 0.2s ease;
+        white-space: nowrap;
+      }
+      .btn-primary {
+        background: var(--grad);
+        color: #fff;
+        box-shadow: 0 14px 36px rgba(214, 31, 105, 0.36);
+      }
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 18px 44px rgba(91, 60, 230, 0.48);
+      }
+      .btn-ghost {
+        background: var(--surface);
+        color: var(--text);
+        border-color: var(--border-strong);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+      .btn-ghost:hover {
+        background: var(--surface-strong);
+        transform: translateY(-2px);
+      }
+      .btn-lime {
+        background: var(--lime);
+        color: #0b0b10;
+        box-shadow: 0 12px 30px rgba(198, 255, 61, 0.28);
+      }
+      .btn-lime:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 38px rgba(198, 255, 61, 0.42);
+      }
+      .btn-sm {
+        min-height: 42px;
+        padding: 0 18px;
+        font-size: 0.9rem;
+      }
+      .btn-full {
+        width: 100%;
+      }
+      .link-btn {
+        background: none;
+        border: 0;
+        padding: 0;
+        font: inherit;
+        color: var(--lime);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        cursor: pointer;
+      }
+      .link-btn:hover {
+        color: #fff;
+      }
+      .cta-micro {
+        margin: 12px 0 0;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      /* Glass card (high-contrast base over photo mosaic) */
+      .glass {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+
+      /* Nav */
+      .nav {
+        position: fixed;
+        top: 0;
+        inset-inline: 0;
+        z-index: 40;
+        padding-block: 12px;
+        background: rgba(11, 11, 16, 0.84);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .nav-progress {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--pink), var(--violet), var(--lime));
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        pointer-events: none;
+      }
+      .nav-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .nav-links {
+        display: none;
+        align-items: center;
+        gap: 22px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .nav-links a {
+        text-decoration: none;
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: color 0.18s ease;
+      }
+      .nav-links a:hover {
+        color: var(--text);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 1.24rem;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+      }
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+        flex: none;
+        display: block;
+        border-radius: 11px;
+        filter: drop-shadow(0 8px 18px rgba(255, 61, 139, 0.36));
+        transition: transform 0.22s ease, filter 0.22s ease;
+      }
+      .brand:hover .brand-mark {
+        transform: rotate(-4deg) scale(1.05);
+        filter: drop-shadow(0 10px 24px rgba(123, 92, 255, 0.48));
+      }
+      .brand-word {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        line-height: 1;
+      }
+      .brand-accent {
+        background: linear-gradient(100deg, #ff6ea8 0%, #c6ff3d 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .compare-brand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      .compare-brand svg {
+        width: 22px;
+        height: 22px;
+        flex: none;
+      }
+
+      /* Hero */
+      .hero {
+        padding: 114px 0 64px;
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 42px;
+        align-items: center;
+      }
+      .hero-copy {
+        text-align: center;
+      }
+      .hero h1 {
+        font-size: clamp(2.35rem, 7.6vw, 4.05rem);
+        font-weight: 800;
+        margin: 18px 0 20px;
+        line-height: 1.04;
+      }
+      .hero-sub {
+        margin: 0 auto 26px;
+        max-width: 575px;
+        color: #d6d6e6;
+        font-size: clamp(1rem, 2.4vw, 1.14rem);
+        line-height: 1.62;
+      }
+      .hero-ctas {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: stretch;
+        max-width: 400px;
+        margin: 0 auto 14px;
+      }
+      .hero-badges {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px 16px;
+        color: #e2e2f0;
+        font-size: 0.88rem;
+        font-weight: 600;
+        list-style: none;
+        margin: 18px 0 0;
+        padding: 0;
+      }
+      .hero-badges li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dot-lime {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--lime);
+        box-shadow: 0 0 10px var(--lime);
+      }
+
+      /* Phone interactive mockup */
+      .mockup-stage {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        padding: 18px 0;
+      }
+      .mockup-glow {
+        position: absolute;
+        width: 340px;
+        height: 440px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 61, 139, 0.34) 0%, rgba(123, 92, 255, 0.22) 50%, transparent 74%);
+        z-index: 0;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .sticker {
+        position: absolute;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 14px;
+        border-radius: 16px;
+        background: #171722;
+        border: 1px solid var(--border-strong);
+        box-shadow: var(--shadow);
+        font-size: 0.8rem;
+        font-weight: 700;
+        pointer-events: none;
+      }
+      .sticker-a {
+        top: 18px;
+        left: 3%;
+        transform: rotate(-6deg);
+        color: var(--lime);
+      }
+      .sticker-b {
+        bottom: 36px;
+        right: 2%;
+        transform: rotate(5deg);
+        background: #fff;
+        color: #111118;
+        border-color: #fff;
+      }
+      .phone {
+        position: relative;
+        z-index: 2;
+        width: 304px;
+        max-width: 100%;
+        padding: 12px;
+        border-radius: 42px;
+        background: linear-gradient(160deg, #2b2b3a 0%, #14141d 100%);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .phone-screen {
+        background: linear-gradient(180deg, #161326 0%, #0d0d14 100%);
+        border-radius: 31px;
+        padding: 14px 14px 16px;
+        position: relative;
+        overflow: hidden;
+      }
+      .phone-notch {
+        width: 84px;
+        height: 20px;
+        border-radius: 999px;
+        background: #08080c;
+        margin: 0 auto 14px;
+      }
+      .mock-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .mock-title {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 1rem;
+        line-height: 1.1;
+      }
+      .mock-sub {
+        font-size: 0.68rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .mock-counter {
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(255, 61, 139, 0.2);
+        border: 1px solid rgba(255, 61, 139, 0.45);
+        color: #ff9bc4;
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .mock-progress-box {
+        padding: 10px 11px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 12px;
+      }
+      .mock-progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        font-weight: 600;
+        margin-bottom: 7px;
+        color: #e9e9f5;
+      }
+      .mock-progress-label b {
+        color: var(--lime);
+      }
+      .mock-bar {
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      .mock-bar-fill {
+        width: 80%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--pink), var(--violet), var(--lime));
+        transition: width 0.35s ease;
+      }
+      .mock-list {
+        display: grid;
+        gap: 7px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .mock-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #e5e5f2;
+      }
+      .mock-item.done {
+        background: rgba(198, 255, 61, 0.09);
+        border-color: rgba(198, 255, 61, 0.28);
+        color: #fff;
+      }
+      .mock-item-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 13px;
+        background: rgba(255, 61, 139, 0.14);
+        border: 1px dashed rgba(255, 110, 168, 0.65);
+        color: #fff;
+        font: 600 0.75rem var(--sans);
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      }
+      .mock-item-btn:hover {
+        background: rgba(255, 61, 139, 0.24);
+        transform: translateY(-1px);
+      }
+      .mock-item-btn.done {
+        background: rgba(198, 255, 61, 0.12);
+        border: 1px solid rgba(198, 255, 61, 0.45);
+      }
+      .mock-try {
+        margin-left: auto;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--lime);
+        color: #0b0b10;
+        font-size: 0.62rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .mock-num {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 0.68rem;
+        font-weight: 800;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+      }
+      .mock-item.done .mock-num,
+      .mock-item-btn.done .mock-num {
+        background: var(--lime);
+        color: #0b0b10;
+      }
+      .mock-item.done .mock-txt,
+      .mock-item-btn.done .mock-txt {
+        text-decoration: line-through;
+        text-decoration-color: rgba(198, 255, 61, 0.6);
+        color: #d9f59d;
+      }
+      .mock-toast {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 0.74rem;
+        line-height: 1.35;
+        color: #d6d6e6;
+        transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+      }
+      .mock-toast.unlocked {
+        background: linear-gradient(135deg, rgba(198, 255, 61, 0.22), rgba(123, 92, 255, 0.28));
+        border-color: rgba(198, 255, 61, 0.65);
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(198, 255, 61, 0.16);
+        transform: scale(1.02);
+      }
+      .mock-toast b {
+        display: block;
+        color: var(--lime);
+        font-size: 0.76rem;
+      }
+
+      /* Marquee */
+      .marquee-wrap {
+        padding: 18px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(11, 11, 16, 0.55);
+        overflow: hidden;
+        mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+      }
+      .marquee-track {
+        display: flex;
+        width: max-content;
+        gap: 14px;
+        animation: marquee 34s linear infinite;
+      }
+      .marquee-wrap:hover .marquee-track {
+        animation-play-state: paused;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: rgba(20, 20, 32, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 0.92rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: #ededf7;
+      }
+
+      /* How it works (3 steps) */
+      .steps-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .step-card {
+        padding: 28px 24px;
+        position: relative;
+        overflow: hidden;
+      }
+      .step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--grad);
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 1.25rem;
+        margin-bottom: 18px;
+        box-shadow: 0 10px 24px rgba(214, 31, 105, 0.3);
+      }
+      .step-card h3 {
+        font-size: 1.34rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+      .step-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.96rem;
+      }
+      .step-emoji {
+        position: absolute;
+        top: 18px;
+        right: 20px;
+        font-size: 2rem;
+        opacity: 0.9;
+        transform: rotate(8deg);
+      }
+
+      /* Photo gallery */
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .photo-card {
+        margin: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.22s ease, border-color 0.22s ease;
+      }
+      .photo-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(255, 61, 139, 0.45);
+      }
+      .photo-media {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        background: #161623;
+      }
+      .photo-media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.45s ease;
+      }
+      .photo-card:hover .photo-media img {
+        transform: scale(1.04);
+      }
+      .photo-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(11, 11, 16, 0.84);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--lime);
+      }
+      .photo-cap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 18px;
+      }
+      .photo-cap b {
+        display: block;
+        font-family: var(--display);
+        font-size: 1rem;
+        line-height: 1.2;
+      }
+      .photo-cap span {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .photo-stars {
+        flex: none;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(255, 216, 94, 0.14);
+        border: 1px solid rgba(255, 216, 94, 0.32);
+        color: #ffd85e;
+        font-size: 0.78rem;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      /* Features grid */
+      .features-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .feat-card {
+        padding: 26px 24px;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .feat-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(255, 61, 139, 0.45);
+      }
+      .feat-icon {
+        display: grid;
+        place-items: center;
+        width: 50px;
+        height: 50px;
+        border-radius: 16px;
+        background: var(--grad-soft);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 1.55rem;
+        margin-bottom: 16px;
+      }
+      .feat-card h3 {
+        font-size: 1.24rem;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .feat-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .feat-tag {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--lime);
+        background: rgba(198, 255, 61, 0.1);
+        border: 1px solid rgba(198, 255, 61, 0.25);
+      }
+
+      /* Highlight box */
+      .teen-box {
+        container-type: inline-size;
+        padding: 34px 22px;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(255, 61, 139, 0.22), transparent 42%),
+          radial-gradient(circle at 88% 82%, rgba(123, 92, 255, 0.24), transparent 45%),
+          rgba(17, 17, 27, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 32px;
+        position: relative;
+        overflow: hidden;
+      }
+      .teen-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 32px;
+        align-items: center;
+      }
+      .teen-copy h2 {
+        font-size: clamp(1.9rem, 4.8vw, 2.85rem);
+        font-weight: 800;
+        margin: 16px 0 14px;
+      }
+      .teen-copy p {
+        margin: 0 0 22px;
+        color: #d6d6e6;
+        font-size: 1.02rem;
+      }
+      .teen-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+      .teen-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 14px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .teen-chip:nth-child(odd) { transform: rotate(-1.2deg); }
+      .teen-chip:nth-child(even) { transform: rotate(1.2deg); }
+      .teen-chip span {
+        color: var(--lime);
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      /* Mini ranking */
+      .ranking-card {
+        padding: 22px;
+        border-radius: 26px;
+        background: rgba(11, 11, 16, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: var(--shadow);
+      }
+      .ranking-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .ranking-head b {
+        font-family: var(--display);
+        font-size: 1.15rem;
+      }
+      .ranking-badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 61, 139, 0.18);
+        border: 1px solid rgba(255, 61, 139, 0.4);
+        color: #ff9bc4;
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+      .rank-list {
+        display: grid;
+        gap: 10px;
+      }
+      .rank-row {
+        display: grid;
+        grid-template-columns: 34px 52px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .rank-row.first {
+        background: linear-gradient(135deg, rgba(198, 255, 61, 0.14), rgba(255, 61, 139, 0.12));
+        border-color: rgba(198, 255, 61, 0.42);
+      }
+      .rank-pos {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 1.15rem;
+        text-align: center;
+      }
+      .rank-thumb {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #171724;
+      }
+      .rank-thumb img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .rank-info b {
+        display: block;
+        font-size: 0.92rem;
+        line-height: 1.25;
+      }
+      .rank-info span {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .rank-score {
+        text-align: right;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #ffd85e;
+        white-space: nowrap;
+      }
+      .rank-score small {
+        display: block;
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 0.72rem;
+      }
+      .ranking-foot {
+        margin: 14px 0 0;
+        font-size: 0.8rem;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* Interactive Trail Simulator */
+      .sim-box {
+        padding: 28px 20px;
+        margin-bottom: 34px;
+        border-radius: 30px;
+        background:
+          radial-gradient(circle at 90% 10%, rgba(198, 255, 61, 0.12), transparent 40%),
+          rgba(16, 16, 26, 0.9);
+        border: 1px solid rgba(198, 255, 61, 0.32);
+        box-shadow: var(--shadow);
+      }
+      .sim-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+      .sim-step-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--lime);
+        margin-bottom: 10px;
+      }
+      .chip-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .chip-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: rgba(255, 255, 255, 0.05);
+        color: #e6e6f2;
+        font: 600 0.86rem var(--sans);
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+      }
+      .chip-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+      }
+      .chip-btn[aria-pressed="true"] {
+        background: var(--lime);
+        border-color: var(--lime);
+        color: #0b0b10;
+        font-weight: 800;
+      }
+      .sim-preview {
+        padding: 20px;
+        border-radius: 22px;
+        background: rgba(10, 10, 16, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .sim-preview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .sim-preview-head b {
+        font-family: var(--display);
+        font-size: 1.12rem;
+      }
+      .sim-list {
+        list-style: none;
+        margin: 0 0 14px;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .sim-list li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.88rem;
+      }
+      .sim-list li i {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+        font-size: 0.72rem;
+        font-weight: 800;
+        background: var(--grad);
+        color: #fff;
+      }
+      .sim-reward {
+        padding: 11px 13px;
+        border-radius: 14px;
+        background: rgba(198, 255, 61, 0.1);
+        border: 1px solid rgba(198, 255, 61, 0.35);
+        font-size: 0.84rem;
+        color: #e9ffd0;
+        margin-bottom: 16px;
+      }
+
+      /* 12 Party types grid */
+      .types-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      .type-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 18px 16px;
+        border-radius: 22px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        text-decoration: none;
+        transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+        cursor: pointer;
+      }
+      .type-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--lime);
+        background: var(--surface-strong);
+      }
+      .type-emoji {
+        font-size: 1.85rem;
+        line-height: 1;
+      }
+      .type-name {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 1.02rem;
+        line-height: 1.2;
+        color: #fff;
+      }
+      .type-ex {
+        font-size: 0.8rem;
+        color: var(--muted);
+        line-height: 1.38;
+        flex: 1;
+      }
+      .type-cta {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--lime);
+        margin-top: 4px;
+      }
+
+      /* Comparison table */
+      .table-wrap {
+        overflow-x: auto;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        background: rgba(16, 16, 26, 0.84);
+      }
+      table.compare {
+        width: 100%;
+        min-width: 580px;
+        border-collapse: collapse;
+        text-align: center;
+        font-size: 0.94rem;
+      }
+      .compare th,
+      .compare td {
+        padding: 16px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .compare tbody tr:last-child th,
+      .compare tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .compare th:first-child,
+      .compare tbody th {
+        text-align: left;
+        font-weight: 600;
+        color: #ededf7;
+        padding-left: 20px;
+      }
+      .compare thead th {
+        font-family: var(--display);
+        font-size: 1.02rem;
+        font-weight: 800;
+        padding-top: 20px;
+        padding-bottom: 18px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .compare .col-us {
+        background: linear-gradient(180deg, rgba(214, 31, 105, 0.16), rgba(91, 60, 230, 0.14));
+        color: #fff;
+        font-weight: 700;
+        border-left: 1px solid rgba(255, 61, 139, 0.35);
+        border-right: 1px solid rgba(123, 92, 255, 0.35);
+      }
+      .compare thead .col-us {
+        color: var(--lime);
+        background: linear-gradient(180deg, rgba(214, 31, 105, 0.3), rgba(91, 60, 230, 0.22));
+      }
+      .yes { color: var(--lime); font-weight: 800; }
+      .no { color: var(--danger); font-weight: 700; }
+      .mid { color: #d1d1e2; }
+
+      /* Deliverables + Zero Pegadinha + B2B */
+      .deliver-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .deliver-card {
+        padding: 28px 24px;
+      }
+      .deliver-card h3 {
+        font-size: 1.38rem;
+        font-weight: 800;
+        margin-bottom: 16px;
+      }
+      .check-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 12px;
+      }
+      .check-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 0.95rem;
+        color: #e2e2f0;
+      }
+      .check-list li::before {
+        content: "✓";
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(198, 255, 61, 0.16);
+        color: var(--lime);
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-top: 2px;
+      }
+      .trust-strip {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 18px;
+      }
+      .trust-item {
+        padding: 18px 20px;
+        border-radius: 20px;
+        background: rgba(198, 255, 61, 0.07);
+        border: 1px solid rgba(198, 255, 61, 0.24);
+      }
+      .trust-item b {
+        display: block;
+        color: var(--lime);
+        font-family: var(--display);
+        font-size: 1.02rem;
+        margin-bottom: 4px;
+      }
+      .trust-item span {
+        font-size: 0.88rem;
+        color: #d6d6e6;
+      }
+      .b2b-banner {
+        margin-top: 22px;
+        padding: 24px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, rgba(123, 92, 255, 0.22), rgba(214, 31, 105, 0.18)), rgba(16, 16, 26, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .b2b-banner h3 {
+        font-size: 1.24rem;
+        margin-bottom: 6px;
+      }
+      .b2b-banner p {
+        margin: 0;
+        color: #d6d6e6;
+        font-size: 0.94rem;
+        max-width: 660px;
+      }
+
+      /* FAQ */
+      .faq-list {
+        max-width: 800px;
+        margin: 0 auto;
+        display: grid;
+        gap: 12px;
+      }
+      details.faq {
+        border-radius: 20px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        overflow: hidden;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+      details.faq[open] {
+        border-color: rgba(123, 92, 255, 0.55);
+        background: var(--surface-strong);
+      }
+      details.faq summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 19px 52px 19px 22px;
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 1.05rem;
+        position: relative;
+        user-select: none;
+      }
+      details.faq summary::-webkit-details-marker { display: none; }
+      details.faq summary::after {
+        content: "+";
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--lime);
+        display: grid;
+        place-items: center;
+        font-size: 1.15rem;
+        font-weight: 700;
+        transition: transform 0.22s ease;
+      }
+      details.faq[open] summary::after {
+        transform: translateY(-50%) rotate(45deg);
+      }
+      details.faq::details-content {
+        block-size: 0;
+        opacity: 0;
+        overflow-y: clip;
+        transition: block-size 0.28s ease, opacity 0.24s ease, content-visibility 0.28s allow-discrete;
+      }
+      details.faq[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+      }
+      details.faq p {
+        margin: 0;
+        padding: 0 22px 20px;
+        color: var(--muted);
+        font-size: 0.96rem;
+        line-height: 1.6;
+      }
+
+      /* Final CTA + Low-friction Form */
+      .cta-box {
+        container-type: inline-size;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 36px 22px;
+        border-radius: 32px;
+        background:
+          radial-gradient(circle at 85% 15%, rgba(198, 255, 61, 0.16), transparent 40%),
+          linear-gradient(145deg, rgba(214, 31, 105, 0.2), rgba(91, 60, 230, 0.22)),
+          rgba(17, 17, 27, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: var(--shadow);
+      }
+      .cta-box h2 {
+        font-size: clamp(1.85rem, 5vw, 2.7rem);
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 10px;
+      }
+      .cta-box > p {
+        margin: 0 auto 26px;
+        max-width: 560px;
+        text-align: center;
+        color: #dcdceb;
+        font-size: 1rem;
+      }
+      .lead-form {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .field label,
+      .field-legend {
+        display: block;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #e9e9f5;
+        margin-bottom: 7px;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        min-height: 50px;
+        padding: 12px 15px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(11, 11, 16, 0.82);
+        color: #fff;
+        font-family: var(--sans);
+        font-size: 0.98rem;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .field select option {
+        background: #14141f;
+        color: #fff;
+      }
+      .field input::placeholder {
+        color: #9898b2;
+      }
+      .field input:focus,
+      .field select:focus {
+        outline: none;
+        border-color: var(--lime);
+        box-shadow: 0 0 0 3px rgba(198, 255, 61, 0.18);
+      }
+      .field input:user-invalid,
+      .field select:user-invalid,
+      .field [aria-invalid="true"] {
+        border-color: var(--danger);
+        box-shadow: 0 0 0 3px rgba(255, 124, 157, 0.18);
+      }
+      .field input:user-valid:not(:placeholder-shown),
+      .field select:user-valid {
+        border-color: rgba(198, 255, 61, 0.55);
+      }
+      .wa-preview {
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: rgba(37, 211, 102, 0.12);
+        border: 1px solid rgba(37, 211, 102, 0.35);
+        font-size: 0.84rem;
+        color: #e6ffef;
+      }
+      .wa-preview small {
+        display: block;
+        color: #7bf0a5;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 4px;
+      }
+      .wa-preview pre {
+        margin: 0;
+        font-family: var(--sans);
+        white-space: pre-wrap;
+        line-height: 1.45;
+      }
+      .form-err {
+        color: #ff9cb4;
+        font-size: 0.88rem;
+        font-weight: 600;
+        margin: 0;
+        min-height: 20px;
+      }
+      .form-note {
+        margin: 10px 0 0;
+        text-align: center;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .form-direct {
+        margin: 12px 0 0;
+        text-align: center;
+        font-size: 0.86rem;
+        color: #dcdceb;
+      }
+
+      /* Native Privacy / LGPD Dialog */
+      dialog.lgpd-dialog {
+        width: min(680px, calc(100vw - 28px));
+        max-height: min(86dvh, 760px);
+        margin: auto;
+        padding: 0;
+        border: 1px solid var(--border-strong);
+        border-radius: 26px;
+        background: #14141f;
+        color: var(--text);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.75);
+        overscroll-behavior: contain;
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+        transition:
+          opacity 0.24s ease,
+          transform 0.24s ease,
+          overlay 0.24s allow-discrete,
+          display 0.24s allow-discrete;
+      }
+      dialog.lgpd-dialog[open] {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      @starting-style {
+        dialog.lgpd-dialog[open] {
+          opacity: 0;
+          transform: translateY(14px) scale(0.97);
+        }
+      }
+      dialog.lgpd-dialog::backdrop {
+        background: rgba(6, 6, 10, 0.74);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        opacity: 0;
+        transition:
+          opacity 0.24s ease,
+          overlay 0.24s allow-discrete,
+          display 0.24s allow-discrete;
+      }
+      dialog.lgpd-dialog[open]::backdrop {
+        opacity: 1;
+      }
+      @starting-style {
+        dialog.lgpd-dialog[open]::backdrop {
+          opacity: 0;
+        }
+      }
+      .dialog-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 24px;
+        background: rgba(20, 20, 31, 0.96);
+        border-bottom: 1px solid var(--border);
+      }
+      .dialog-head h2 {
+        font-size: 1.3rem;
+        font-weight: 800;
+      }
+      .dialog-close {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 1.25rem;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .dialog-body {
+        padding: 22px 24px 26px;
+        color: #d6d6e6;
+        font-size: 0.94rem;
+        line-height: 1.65;
+      }
+      .dialog-body h3 {
+        font-size: 1.04rem;
+        font-weight: 800;
+        color: var(--lime);
+        margin: 18px 0 6px;
+      }
+      .dialog-body h3:first-child {
+        margin-top: 0;
+      }
+      .dialog-body p {
+        margin: 0 0 10px;
+      }
+      .dialog-body ul {
+        margin: 6px 0 12px;
+        padding-left: 20px;
+      }
+      .dialog-body li {
+        margin-bottom: 6px;
+      }
+      .dialog-foot {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+        background: rgba(11, 11, 16, 0.5);
+      }
+
+      /* Footer */
+      footer {
+        padding: 36px 0 112px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .footer-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px 18px;
+        align-items: center;
+      }
+      footer a {
+        color: #e4e4f4;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .footer-copy {
+        margin: 0;
+        font-size: 0.82rem;
+      }
+
+      /* Sticky Mobile CTA Bar / Desktop Floating WhatsApp */
+      .sticky-cta {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 45;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(14, 14, 22, 0.95);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(100%);
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
+      }
+      .sticky-cta.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+        pointer-events: auto;
+        transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s;
+      }
+      .sticky-meta b {
+        display: block;
+        font-family: var(--display);
+        font-size: 0.92rem;
+        line-height: 1.15;
+      }
+      .sticky-meta span {
+        font-size: 0.74rem;
+        color: var(--lime);
+        font-weight: 600;
+      }
+      .sticky-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        background: #25d366;
+        color: #07190e;
+        font-weight: 800;
+        font-size: 0.88rem;
+        text-decoration: none;
+        white-space: nowrap;
+        box-shadow: 0 10px 24px rgba(37, 211, 102, 0.35);
+      }
+
+      /* Container Queries */
+      @container (min-width: 560px) {
+        .lead-form {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .lead-form .full {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @container (min-width: 780px) {
+        .teen-grid {
+          grid-template-columns: 1.05fr 0.95fr;
+          gap: 44px;
+        }
+      }
+
+      /* Responsive breakpoints */
+      @media (min-width: 640px) {
+        .photo-mosaic {
+          columns: 5;
+        }
+        .hero-ctas {
+          flex-direction: row;
+          justify-content: center;
+          max-width: none;
+        }
+        .steps-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .gallery-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .features-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .types-grid {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 14px;
+        }
+        .trust-strip {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .b2b-banner {
+          flex-direction: row;
+          align-items: center;
+        }
+        .teen-box {
+          padding: 46px 40px;
+        }
+        .sim-box {
+          padding: 36px 34px;
+        }
+        .cta-box {
+          padding: 48px 44px;
+        }
+        .sticky-cta {
+          inset-inline: auto 18px;
+          bottom: 18px;
+          padding: 0;
+          background: transparent;
+          backdrop-filter: none;
+          border: 0;
+        }
+        .sticky-meta {
+          display: none;
+        }
+        .sticky-btn {
+          min-height: 50px;
+          padding: 0 20px;
+          font-size: 0.92rem;
+          box-shadow: 0 14px 36px rgba(37, 211, 102, 0.42);
+        }
+      }
+
+      @media (min-width: 900px) {
+        .photo-mosaic {
+          columns: 7;
+        }
+        section {
+          padding-block: 92px;
+        }
+        .nav-links {
+          display: flex;
+        }
+        .hero {
+          padding: 134px 0 82px;
+        }
+        .hero-grid {
+          grid-template-columns: 1.15fr 0.85fr;
+          gap: 54px;
+        }
+        .hero-copy {
+          text-align: left;
+        }
+        .hero-sub {
+          margin-left: 0;
+        }
+        .hero-ctas {
+          justify-content: flex-start;
+        }
+        .hero-badges {
+          justify-content: flex-start;
+        }
+        .features-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .gallery-grid {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+        }
+        .photo-cap {
+          padding: 13px 14px;
+          gap: 8px;
+        }
+        .photo-cap b {
+          font-size: 0.94rem;
+        }
+        .photo-cap span {
+          font-size: 0.78rem;
+        }
+        .sim-grid {
+          grid-template-columns: 1.05fr 0.95fr;
+          gap: 32px;
+        }
+        .types-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        footer {
+          padding-bottom: 52px;
+        }
+        .sticker-a { left: -12px; }
+        .sticker-b { right: -10px; }
+      }
+    }
+
+    @layer animations {
+      @keyframes marquee {
+        from { transform: translateX(0); }
+        to { transform: translateX(-50%); }
+      }
+
+      @keyframes scroll-progress {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+
+      @keyframes reveal-up {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .reveal {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.55s ease, transform 0.55s ease;
+      }
+      .reveal.in {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @supports (animation-timeline: scroll()) {
+        .nav-progress {
+          animation: scroll-progress linear both;
+          animation-timeline: scroll(root block);
+        }
+      }
+
+      @supports (animation-timeline: view()) {
+        .reveal {
+          opacity: 1;
+          transform: none;
+          transition: none;
+          animation: reveal-up linear both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 24%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .marquee-track {
+          animation: none;
+          flex-wrap: wrap;
+          width: auto;
+          justify-content: center;
+          padding-inline: 16px;
+        }
+        .marquee-track [aria-hidden="true"] { display: none; }
+        .nav-progress { animation: none; display: none; }
+        .reveal { opacity: 1; transform: none; transition: none; animation: none; }
+        .btn, .brand-mark, .feat-card, .type-card, .sticky-cta, .photo-card, .photo-media img, .mock-bar-fill, .mock-toast, details.faq::details-content, dialog.lgpd-dialog, dialog.lgpd-dialog::backdrop {
+          transition: none;
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="ff-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ff3d8b"/>
+        <stop offset="100%" stop-color="#7b5cff"/>
+      </linearGradient>
+      <linearGradient id="ff-lens" x1="20" y1="21" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ff5ea0"/>
+        <stop offset="100%" stop-color="#9a7bff"/>
+      </linearGradient>
+    </defs>
+    <symbol id="ff-logo-mark" viewBox="0 0 48 48">
+      <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ff-bg)"/>
+      <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="12.25" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5"/>
+      <path d="M11.5 19.5C11.5 17.567 13.067 16 15 16H17.4L18.9 13.6C19.36 12.86 20.17 12.4 21.05 12.4H26.95C27.83 12.4 28.64 12.86 29.1 13.6L30.6 16H33C34.933 16 36.5 17.567 36.5 19.5V31.5C36.5 33.433 34.933 35 33 35H15C13.067 35 11.5 33.433 11.5 31.5V19.5Z" fill="#ffffff"/>
+      <circle cx="24" cy="25.5" r="6.4" fill="#131022"/>
+      <circle cx="24" cy="25.5" r="3.5" fill="url(#ff-lens)"/>
+      <circle cx="22.3" cy="23.8" r="1.25" fill="#ffffff" fill-opacity="0.92"/>
+      <circle cx="32.2" cy="19.6" r="1.25" fill="#ff3d8b"/>
+      <path d="M36.5 6.5L37.95 10.05L41.5 11.5L37.95 12.95L36.5 16.5L35.05 12.95L31.5 11.5L35.05 10.05L36.5 6.5Z" fill="#c6ff3d"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <div class="photo-bg" aria-hidden="true"><div class="photo-mosaic" id="photoMosaic"></div></div>
+  <div class="photo-shade" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <!-- 1. NAV -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#topo" aria-label="Foto Festa — início">
+        <svg class="brand-mark" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true">
+          <use href="#ff-logo-mark"/>
+        </svg>
+        <span class="brand-word">Foto <span class="brand-accent">Festa</span></span>
+      </a>
+      <nav aria-label="Navegação principal">
+        <ul class="nav-links">
+          <li><a href="#como-funciona">Como funciona</a></li>
+          <li><a href="#galeria">Fotos</a></li>
+          <li><a href="#simulador">Simular trilha</a></li>
+          <li><a href="#recursos">Recursos</a></li>
+          <li><a href="#faq">Dúvidas</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-primary btn-sm js-wa" data-msg="Oi! Quero ativar o Foto Festa grátis no meu evento e receber o link pro grupo de WhatsApp 🎉" href="#pedir">
+        Ativar grátis
+      </a>
+    </div>
+    <div class="nav-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="conteudo">
+    <!-- 2. HERO -->
+    <section class="hero" id="topo">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">✨ Grátis · Sem app · Funciona pelo grupo do WhatsApp</span>
+          <h1>
+            Chega de festa parada e cada um no seu celular.<br>
+            <span class="grad-text">Coloque todo mundo pra jogar — e você em evidência.</span>
+          </h1>
+          <p class="hero-sub">
+            É só colar o link no grupo de WhatsApp dos convidados (ou colocar o QR Code nas mesas). Em 1 toque, sem baixar nada, todo mundo entra em desafios divertidos, disputa prêmios reais e vota na melhor foto — do aniversário ao evento da empresa.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary js-wa" data-msg="Oi! Quero deixar meu evento mais interativo com o Foto Festa 🎉 Pode me explicar como receber meu link grátis?" href="#pedir">
+              Quero meu link grátis no WhatsApp
+              <span aria-hidden="true">→</span>
+            </a>
+            <a class="btn btn-ghost" href="#simulador">
+              Simular minha festa
+            </a>
+          </div>
+          <p class="cta-micro">💬 Atendimento humano no WhatsApp · Link + QR Code prontos em minutos · Sem cartão</p>
+          <ul class="hero-badges" aria-label="Diferenciais">
+            <li><span class="dot-lime" aria-hidden="true"></span> Pronto em minutos</li>
+            <li><span class="dot-lime" aria-hidden="true"></span> Zero app ou senha</li>
+            <li><span class="dot-lime" aria-hidden="true"></span> Grátis de verdade (sem pegadinha)</li>
+          </ul>
+        </div>
+
+        <!-- Interactive Phone Mockup (no .reveal so it renders immediately for LCP) -->
+        <div class="mockup-stage">
+          <div class="mockup-glow" aria-hidden="true"></div>
+          <div class="sticker sticker-a" aria-hidden="true">💬 1 clique no grupo do Zap</div>
+          <div class="sticker sticker-b" aria-hidden="true">🏆 Votação ao vivo</div>
+
+          <div class="phone" aria-label="Prévia interativa da tela dos convidados">
+            <div class="phone-screen">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="mock-head">
+                <div>
+                  <div class="mock-title">15 anos da Luísa</div>
+                  <div class="mock-sub">Trilha de desafios · ao vivo</div>
+                </div>
+                <span class="mock-counter" id="mockCounter">7 fotos</span>
+              </div>
+
+              <div class="mock-progress-box">
+                <div class="mock-progress-label">
+                  <span>Próxima recompensa</span>
+                  <b id="mockStep">4/5 desafios</b>
+                </div>
+                <div class="mock-bar" aria-hidden="true">
+                  <div class="mock-bar-fill" id="mockBarFill"></div>
+                </div>
+              </div>
+
+              <ul class="mock-list">
+                <li class="mock-item done">
+                  <span class="mock-num" aria-hidden="true">✓</span>
+                  <span class="mock-txt">A entrada da debutante</span>
+                </li>
+                <li class="mock-item done">
+                  <span class="mock-num" aria-hidden="true">✓</span>
+                  <span class="mock-txt">A troca do sapato</span>
+                </li>
+                <li class="mock-item done">
+                  <span class="mock-num" aria-hidden="true">✓</span>
+                  <span class="mock-txt">Uma pose de capa de revista</span>
+                </li>
+                <li class="mock-item done">
+                  <span class="mock-num" aria-hidden="true">✓</span>
+                  <span class="mock-txt">Selfie com careta</span>
+                </li>
+                <li>
+                  <button type="button" class="mock-item-btn" id="mockTryBtn" aria-pressed="false">
+                    <span class="mock-num" id="mockTryNum" aria-hidden="true">5</span>
+                    <span class="mock-txt">A corte reunida</span>
+                    <span class="mock-try" id="mockTryTag">Testar</span>
+                  </button>
+                </li>
+              </ul>
+
+              <div class="mock-toast" id="mockToast" aria-live="polite">
+                <b id="mockToastTitle">🎁 Falta só 1 desafio!</b>
+                <span id="mockToastDesc">Toque no desafio #5 acima para ver a recompensa liberar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MARQUEE -->
+    <div class="marquee-wrap" aria-label="Tipos de festas compatíveis">
+      <div class="marquee-track">
+        <span class="pill">🍼 Chá de bebê / revelação</span>
+        <span class="pill">🧸 Bebê (1º aninho)</span>
+        <span class="pill">🎈 Infantil</span>
+        <span class="pill">🎧 Adolescente</span>
+        <span class="pill">👑 15 anos</span>
+        <span class="pill">🥂 18 anos</span>
+        <span class="pill">🔥 Aniversário jovem</span>
+        <span class="pill">🎉 Aniversário adulto</span>
+        <span class="pill">💍 Casamento</span>
+        <span class="pill">🎓 Formatura</span>
+        <span class="pill">💼 Corporativo</span>
+        <span class="pill">✨ Festa em geral</span>
+        <span class="pill" aria-hidden="true">🍼 Chá de bebê / revelação</span>
+        <span class="pill" aria-hidden="true">🧸 Bebê (1º aninho)</span>
+        <span class="pill" aria-hidden="true">🎈 Infantil</span>
+        <span class="pill" aria-hidden="true">🎧 Adolescente</span>
+        <span class="pill" aria-hidden="true">👑 15 anos</span>
+        <span class="pill" aria-hidden="true">🥂 18 anos</span>
+        <span class="pill" aria-hidden="true">🔥 Aniversário jovem</span>
+        <span class="pill" aria-hidden="true">🎉 Aniversário adulto</span>
+        <span class="pill" aria-hidden="true">💍 Casamento</span>
+        <span class="pill" aria-hidden="true">🎓 Formatura</span>
+        <span class="pill" aria-hidden="true">💼 Corporativo</span>
+        <span class="pill" aria-hidden="true">✨ Festa em geral</span>
+      </div>
+    </div>
+
+    <!-- 4. COMO FUNCIONA -->
+    <section id="como-funciona">
+      <div class="container">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Interatividade sem atrito</span>
+          <h2>Do grupo de WhatsApp à festa bombando em 3 passos</h2>
+          <p>Você recebe tudo configurado em minutos. Os convidados só tocam no link — até quem não tem intimidade com tecnologia consegue participar.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="glass step-card reveal">
+            <span class="step-emoji" aria-hidden="true">💬</span>
+            <div class="step-num">1</div>
+            <h3>Jogue o link no grupo de WhatsApp</h3>
+            <p>Antes ou na hora da festa, cole o link no grupo dos convidados (e, se quiser, espalhe o QR Code nas mesas ou no telão). Tocou, abriu no navegador — sem baixar app, sem login e sem senha.</p>
+          </article>
+
+          <article class="glass step-card reveal">
+            <span class="step-emoji" aria-hidden="true">🎯</span>
+            <div class="step-num">2</div>
+            <h3>Fim das panelinhas: todo mundo entra no jogo</h3>
+            <p>Em vez de cada um ficar rolando o feed sozinho, os desafios puxam a galera pra circular, misturar mesas, tirar fotos criativas com você (ou sua marca) e destravar recompensas reais.</p>
+          </article>
+
+          <article class="glass step-card reveal">
+            <span class="step-emoji" aria-hidden="true">🏆</span>
+            <div class="step-num">3</div>
+            <h3>Votação no auge da festa e álbum pronto</h3>
+            <p>Na hora do clímax, todos votam de forma anônima na melhor foto da noite — gerando torcida, risadas e assunto pro dia seguinte. E você ainda fica com todas as fotos em alta qualidade, separadas por convidado.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4B. GALERIA DE MOMENTOS -->
+    <section id="galeria">
+      <div class="container">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Engajamento na prática</span>
+          <h2>Quando o evento vira jogo, ninguém fica de fora</h2>
+          <p>Os desafios quebram o gelo, aproximam mesas e equipes inteiras e fazem cada convidado viver o evento de verdade.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img src="img/festa-valsa.jpg" alt="Debutante e amigos celebrando na pista de dança iluminada com confetes e luzes coloridas" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #1 · 15 anos</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Pista bombando com destaque</b>
+                <span>Todo mundo registrando o grande momento</span>
+              </div>
+              <span class="photo-stars">4,9 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img src="img/festa-pose.jpg" alt="Três amigas fazendo pose de capa de revista na entrada iluminada da festa" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #3 · Teen</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Pose de capa de revista</b>
+                <span>Desafios que liberam recompensas reais</span>
+              </div>
+              <span class="photo-stars">4,7 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img src="img/festa-careta.jpg" alt="Grupo de amigos jovens fazendo caretas divertidas em uma selfie espontânea na festa" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #4 · Quebra-gelo</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Selfie com careta da turma</b>
+                <span>Aproxima grupos diferentes em minutos</span>
+              </div>
+              <span class="photo-stars">4,5 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img src="img/festa-brinde.jpg" alt="Amigos e familiares brindando com taças e drinks coloridos sob luzes douradas na festa" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #7 · Brinde</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>O brinde da noite</b>
+                <span>Integração genuína em confraternizações</span>
+              </div>
+              <span class="photo-stars">4,8 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
+                src="https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1560439514-4e9645039924?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Participantes interagindo e sorrindo em um encontro corporativo movimentado" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #2 · Corporativo</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Encontro de empresa vivo</b>
+                <span>Networking real e a marca em evidência</span>
+              </div>
+              <span class="photo-stars">4,8 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
+                src="https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1545696563-af8f6ec2295a?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Bolo de aniversário iluminado com velas acesas pronto para o parabéns" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #5 · Aniversário</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>A hora do parabéns</b>
+                <span>Todos os ângulos do momento mais esperado</span>
+              </div>
+              <span class="photo-stars">4,9 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
+                src="https://images.unsplash.com/photo-1706742897207-8ef1ff24ae88?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1706742897207-8ef1ff24ae88?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1706742897207-8ef1ff24ae88?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1706742897207-8ef1ff24ae88?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Noivos dançando juntos na pista iluminada durante a festa de casamento" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #6 · Casamento</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>A primeira dança</b>
+                <span>Cliques emocionantes feitos pelos convidados</span>
+              </div>
+              <span class="photo-stars">5,0 ★</span>
+            </figcaption>
+          </figure>
+
+          <figure class="glass photo-card reveal">
+            <div class="photo-media">
+              <img
+                src="https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=720&q=80"
+                srcset="https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=480&q=75 480w, https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=720&q=80 720w, https://images.unsplash.com/photo-1763651963738-467583998778?auto=format&fit=crop&w=960&q=80 960w"
+                sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 100vw"
+                alt="Grupo de amigos sorrindo e posando juntos em uma festa animada à noite" width="960" height="720" loading="lazy" decoding="async">
+              <span class="photo-badge">Desafio #8 · Pista</span>
+            </div>
+            <figcaption class="photo-cap">
+              <div>
+                <b>Galera reunida na pista</b>
+                <span>Energia lá em cima do começo ao fim</span>
+              </div>
+              <span class="photo-stars">4,7 ★</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. RECURSOS / GAMIFICAÇÃO -->
+    <section id="recursos">
+      <div class="container">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Feito para engajar</span>
+          <h2>Recursos que mantêm a festa viva do início ao fim</h2>
+          <p>Você personaliza a dinâmica para colocar o aniversariante, os noivos ou a sua marca em evidência — e controla tudo ao vivo.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="glass feat-card reveal">
+            <div class="feat-icon" aria-hidden="true">🗺️</div>
+            <h3>Trilha de desafios interativos</h3>
+            <p>Até 20 missões pensadas para movimentar o evento e fazer os convidados interagirem entre si e com o anfitrião. Use trilhas prontas ou crie as suas.</p>
+            <span class="feat-tag">12 sugestões por tipo</span>
+          </article>
+
+          <article class="glass feat-card reveal">
+            <div class="feat-icon" aria-hidden="true">🎁</div>
+            <h3>Recompensas de verdade</h3>
+            <p>Quem participa ganha! Libere prêmios ao cumprir N desafios ou enviar N fotos — de um drink no bar até brindes exclusivos da empresa.</p>
+            <span class="feat-tag">Antitrapaça automático</span>
+          </article>
+
+          <article class="glass feat-card reveal">
+            <div class="feat-icon" aria-hidden="true">⭐</div>
+            <h3>Melhor foto do evento</h3>
+            <p>Cada participante indica sua foto favorita e todos votam de forma anônima (1 a 5 estrelas), pelo link no WhatsApp ou QR no telão — criando o clímax da noite.</p>
+            <span class="feat-tag">Ninguém vota na própria</span>
+          </article>
+
+          <article class="glass feat-card reveal">
+            <div class="feat-icon" aria-hidden="true">💬</div>
+            <h3>Entrada instantânea pelo WhatsApp</h3>
+            <p>Não dependa só de cartões na mesa: dispare o link no grupo do evento para todo mundo já chegar aquecido e pronto para interagir desde o primeiro minuto.</p>
+            <span class="feat-tag">+ QR Code incluso</span>
+          </article>
+
+          <article class="glass feat-card reveal">
+            <div class="feat-icon" aria-hidden="true">⏰</div>
+            <h3>Ritmo e contagem regressiva</h3>
+            <p>Defina quando o jogo abre e fecha. O site cria expectativa antes de começar, ativa sozinho na hora e mostra contagem regressiva na reta final.</p>
+          </article>
+
+          <article class="glass feat-card reveal">
+            <div class="feat-icon" aria-hidden="true">🎛️</div>
+            <h3>Controle ao vivo pelo organizador</h3>
+            <p>Quer lançar um desafio surpresa no meio da festa ou abrir a votação no palco? Ligue e desligue qualquer recurso na hora pelo painel.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SEÇÃO PROTAGONISMO & INTERATIVIDADE -->
+    <section id="teen">
+      <div class="container">
+        <div class="teen-box reveal">
+          <div class="teen-grid">
+            <div class="teen-copy">
+              <span class="eyebrow">🔥 Protagonismo &amp; interação</span>
+              <h2>A diferença entre uma festa morna e a festa que todo mundo comenta</h2>
+              <p>
+                Sabe aquela cena de festa bonita, música boa… mas metade das pessoas sentada olhando o celular? Com o Foto Festa, o celular vira o motor da interação: nos <strong>15 anos</strong>, <strong>aniversário</strong>, <strong>casamento</strong> ou <strong>encontro da empresa</strong>, cada desafio aproxima pessoas e mantém você — ou sua marca — no centro das atenções.
+              </p>
+
+              <div class="teen-chips" aria-label="Exemplos reais de desafios que geram interação">
+                <div class="teen-chip">👑 A entrada da debutante <span>15 anos</span></div>
+                <div class="teen-chip">💼 Selfie com quem você acabou de conhecer <span>Corporativo</span></div>
+                <div class="teen-chip">🎂 Foto com o aniversariante <span>Aniversário</span></div>
+                <div class="teen-chip">📸 Uma pose de capa de revista <span>Teen</span></div>
+                <div class="teen-chip">💍 O buquê sendo jogado <span>Casamento</span></div>
+                <div class="teen-chip">🤪 Selfie com careta da mesa <span>Quebra-gelo</span></div>
+              </div>
+
+              <a class="btn btn-lime js-wa" data-msg="Oi! Quero os desafios e a votação do Foto Festa no meu evento 🔥 Como faço para ativar grátis?" href="#pedir">
+                Quero ativar no meu evento — é grátis →
+              </a>
+              <p class="cta-micro">💬 Sem compromisso · Configuramos com você pelo WhatsApp</p>
+            </div>
+
+            <div class="ranking-card" aria-label="Exemplo ilustrativo de ranking da votação da melhor foto">
+              <div class="ranking-head">
+                <b>🏆 Ranking — Melhor foto</b>
+                <span class="ranking-badge">Votação anônima</span>
+              </div>
+              <div class="rank-list">
+                <div class="rank-row first">
+                  <div class="rank-pos">1º</div>
+                  <div class="rank-thumb">
+                    <img src="img/festa-valsa.jpg" alt="Foto em 1º lugar: pista bombando na valsa" width="52" height="52" loading="lazy" decoding="async">
+                  </div>
+                  <div class="rank-info">
+                    <b>Pista bombando na valsa</b>
+                    <span>Só aparece o autor no painel</span>
+                  </div>
+                  <div class="rank-score">
+                    4,9 ★
+                    <small>48 votos</small>
+                  </div>
+                </div>
+                <div class="rank-row">
+                  <div class="rank-pos">2º</div>
+                  <div class="rank-thumb">
+                    <img src="img/festa-pose.jpg" alt="Foto em 2º lugar: pose de capa na entrada" width="52" height="52" loading="lazy" decoding="async">
+                  </div>
+                  <div class="rank-info">
+                    <b>Pose de capa na entrada</b>
+                    <span>Votada pelo link ou QR do telão</span>
+                  </div>
+                  <div class="rank-score">
+                    4,7 ★
+                    <small>44 votos</small>
+                  </div>
+                </div>
+                <div class="rank-row">
+                  <div class="rank-pos">3º</div>
+                  <div class="rank-thumb">
+                    <img src="img/festa-careta.jpg" alt="Foto em 3º lugar: careta épica da turma" width="52" height="52" loading="lazy" decoding="async">
+                  </div>
+                  <div class="rank-info">
+                    <b>Careta épica da turma</b>
+                    <span>Ordem embaralhada</span>
+                  </div>
+                  <div class="rank-score">
+                    4,5 ★
+                    <small>41 votos</small>
+                  </div>
+                </div>
+              </div>
+              <p class="ranking-foot">Exemplo ilustrativo do resultado após encerrar a votação.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SIMULADOR INTERATIVO + 12 TIPOS DE FESTA -->
+    <section id="simulador">
+      <div class="container">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Monte em 2 toques</span>
+          <h2>Simule como fica a trilha do seu evento</h2>
+          <p>Escolha o tipo de festa e a recompensa abaixo para ver uma prévia real dos desafios — e já levar tudo pronto pro WhatsApp.</p>
+        </div>
+
+        <div class="sim-box reveal">
+          <div class="sim-grid">
+            <div>
+              <span class="sim-step-label">1. Escolha o tipo de evento</span>
+              <div class="chip-group" id="simTypeGroup" role="group" aria-label="Tipo de evento para simulação">
+                <button type="button" class="chip-btn" data-sim-type="15 anos" aria-pressed="true">👑 15 anos</button>
+                <button type="button" class="chip-btn" data-sim-type="Aniversário" aria-pressed="false">🎂 Aniversário</button>
+                <button type="button" class="chip-btn" data-sim-type="Corporativo" aria-pressed="false">💼 Corporativo</button>
+                <button type="button" class="chip-btn" data-sim-type="Casamento" aria-pressed="false">💍 Casamento</button>
+                <button type="button" class="chip-btn" data-sim-type="Formatura" aria-pressed="false">🎓 Formatura</button>
+                <button type="button" class="chip-btn" data-sim-type="Infantil" aria-pressed="false">🎈 Infantil</button>
+              </div>
+
+              <span class="sim-step-label">2. Escolha a recompensa de quem completar</span>
+              <div class="chip-group" id="simRewardGroup" role="group" aria-label="Recompensa para simulação">
+                <button type="button" class="chip-btn" data-sim-reward="Drink especial no bar" aria-pressed="true">🍹 Drink no bar</button>
+                <button type="button" class="chip-btn" data-sim-reward="Brinde exclusivo do evento" aria-pressed="false">🎁 Brinde exclusivo</button>
+                <button type="button" class="chip-btn" data-sim-reward="Foto em destaque no telão" aria-pressed="false">📺 Destaque no telão</button>
+                <button type="button" class="chip-btn" data-sim-reward="Disputa do pódio da Melhor Foto" aria-pressed="false">🏆 Só pela diversão</button>
+              </div>
+            </div>
+
+            <div class="sim-preview" aria-live="polite">
+              <div class="sim-preview-head">
+                <b id="simTitle">Prévia · 15 anos</b>
+                <span class="ranking-badge">Trilha pronta</span>
+              </div>
+              <ol class="sim-list" id="simList"></ol>
+              <div class="sim-reward" id="simRewardText"></div>
+              <a class="btn btn-lime btn-full" id="simCta" href="#pedir" target="_blank" rel="noopener noreferrer">
+                Ativar essa trilha no WhatsApp — grátis →
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-head reveal" id="festas" style="margin-top: 20px;">
+          <span class="eyebrow">12 trilhas prontas</span>
+          <h2>Do aniversário ao encontro da empresa, todo evento ganha vida</h2>
+          <p>Toque no seu formato para pedir a trilha pronta diretamente no WhatsApp.</p>
+        </div>
+
+        <div class="types-grid">
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Chá de bebê / revelação 🍼" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🍼</span>
+            <span class="type-name">Chá de bebê / revelação</span>
+            <span class="type-ex">Ex.: “O momento da revelação”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Bebê (1º aninho) 🧸" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🧸</span>
+            <span class="type-name">Bebê (1º aninho)</span>
+            <span class="type-ex">Ex.: “A primeira mordida no bolo”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Infantil (criança) 🎈" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🎈</span>
+            <span class="type-name">Infantil (criança)</span>
+            <span class="type-ex">Ex.: “Soprando as velinhas”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Adolescente 🎧" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🎧</span>
+            <span class="type-name">Adolescente</span>
+            <span class="type-ex">Ex.: “Uma pose de capa de revista”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: 15 anos 👑" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">👑</span>
+            <span class="type-name">15 anos</span>
+            <span class="type-ex">Ex.: “A troca do sapato”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: 18 anos (maioridade) 🥂" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🥂</span>
+            <span class="type-name">18 anos (maioridade)</span>
+            <span class="type-ex">Ex.: “Uma pose de ‘agora sou adulto’”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Aniversário jovem 🔥" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🔥</span>
+            <span class="type-name">Aniversário jovem</span>
+            <span class="type-ex">Ex.: “O drink mais bonito”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Aniversário adulto 🎉" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🎉</span>
+            <span class="type-name">Aniversário adulto</span>
+            <span class="type-ex">Ex.: “Uma foto de várias gerações”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Casamento 💍" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">💍</span>
+            <span class="type-name">Casamento</span>
+            <span class="type-ex">Ex.: “O buquê sendo jogado”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Formatura 🎓" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">🎓</span>
+            <span class="type-name">Formatura</span>
+            <span class="type-ex">Ex.: “O lançamento do capelo”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar o Foto Festa grátis no nosso evento Corporativo para integrar a equipe 💼" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">💼</span>
+            <span class="type-name">Corporativo</span>
+            <span class="type-ex">Ex.: “Selfie com quem você acabou de conhecer”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+          <a class="type-card reveal js-wa" data-msg="Oi! Quero usar a trilha pronta do Foto Festa grátis para: Festa em geral ✨" href="#pedir">
+            <span class="type-emoji" aria-hidden="true">✨</span>
+            <span class="type-name">Festa em geral</span>
+            <span class="type-ex">Ex.: “A melhor gargalhada”</span>
+            <span class="type-cta">Usar esta trilha grátis →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. COMPARATIVO -->
+    <section id="comparativo">
+      <div class="container">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Por que escolher</span>
+          <h2>Por que não basta mandar fotos no grupo de WhatsApp?</h2>
+          <p>Enquanto outras opções só acumulam arquivos perdidos, o Foto Festa ativa seus convidados e deixa o evento em evidência.</p>
+        </div>
+
+        <div class="table-wrap reveal" tabindex="0" role="region" aria-label="Tabela comparativa de recursos">
+          <table class="compare">
+            <caption class="sr-only">Comparação entre o Foto Festa, outros apps de álbum e grupos de WhatsApp</caption>
+            <thead>
+              <tr>
+                <th scope="col">Recurso</th>
+                <th scope="col" class="col-us">
+                  <span class="compare-brand">
+                    <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><use href="#ff-logo-mark"/></svg>
+                    <span>Foto Festa</span>
+                  </span>
+                </th>
+                <th scope="col">Outros apps de álbum</th>
+                <th scope="col">Grupo de WhatsApp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Acesso imediato (link no WhatsApp + QR)</th>
+                <td class="col-us yes">✓ 1 toque no navegador</td>
+                <td class="mid">Muitas vezes exige app</td>
+                <td class="no">Mistura com conversas</td>
+              </tr>
+              <tr>
+                <th scope="row">Desafios interativos e recompensas</th>
+                <td class="col-us yes">✓ Trilha + prêmios reais</td>
+                <td class="no">✕ Não tem</td>
+                <td class="no">✕ Não tem</td>
+              </tr>
+              <tr>
+                <th scope="row">Votação anônima da melhor foto</th>
+                <td class="col-us yes">✓ 1 a 5 ★ com ranking</td>
+                <td class="no">✕ Não tem</td>
+                <td class="no">✕ Não tem</td>
+              </tr>
+              <tr>
+                <th scope="row">Anfitrião / empresa em evidência</th>
+                <td class="col-us yes">✓ Desafios personalizados</td>
+                <td class="no">✕ Apenas galeria passiva</td>
+                <td class="no">✕ Sem dinâmica</td>
+              </tr>
+              <tr>
+                <th scope="row">Grátis</th>
+                <td class="col-us yes">✓ Grátis (sem pegadinha)</td>
+                <td class="no">Planos pagos / limites</td>
+                <td class="yes">✓ Grátis</td>
+              </tr>
+              <tr>
+                <th scope="row">Fotos organizadas em alta qualidade</th>
+                <td class="col-us yes">✓ Pasta por convidado</td>
+                <td class="mid">Varia por plano</td>
+                <td class="no">✕ Comprime e bagunça</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Entregáveis concretos + Garantias + B2B -->
+        <div class="deliver-grid reveal" style="margin-top: 28px;">
+          <div class="glass deliver-card">
+            <h3>O que você recebe pronto pelo WhatsApp (sem custo)</h3>
+            <ul class="check-list">
+              <li><strong>Link pronto</strong> para colar no grupo de WhatsApp dos convidados e começar a interação em 1 toque.</li>
+              <li><strong>Cartão com QR Code pronto</strong> para usar no telão, na entrada ou nas mesas como apoio.</li>
+              <li><strong>Trilha personalizada</strong> com até 20 desafios e recompensas reais configuradas para o seu estilo de evento.</li>
+              <li><strong>Painel ao vivo do organizador</strong> para ativar votação, lançar novidades ou ajustar desafios na hora.</li>
+              <li><strong>Álbum privado em alta qualidade</strong> (até 1.000 fotos por evento), separado por convidado e disponível por 7 dias após a festa para baixar tudo sem marca d'água e sem cobrança.</li>
+            </ul>
+
+            <div class="trust-strip">
+              <div class="trust-item">
+                <b>Grátis sem pegadinha</b>
+                <span>Sem cartão, sem marca d'água e sem cobrar para liberar suas fotos depois.</span>
+              </div>
+              <div class="trust-item">
+                <b>Zero trabalho técnico</b>
+                <span>Você só diz o estilo da festa e entregamos tudo configurado em minutos.</span>
+              </div>
+              <div class="trust-item">
+                <b>Atendimento humano</b>
+                <span>Converse direto com quem ativa o seu evento no WhatsApp.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="b2b-banner reveal">
+          <div>
+            <h3>É cerimonialista, buffet, DJ ou organiza eventos corporativos / RH?</h3>
+            <p>Leve o Foto Festa para os eventos dos seus clientes ou da sua empresa com trilhas personalizadas que aumentam o engajamento e colocam a sua marca em evidência.</p>
+          </div>
+          <a class="btn btn-primary js-wa" data-msg="Oi! Organizo eventos (corporativo/parceria) e quero conhecer o Foto Festa para aplicar nos meus eventos 💼" href="#pedir">
+            Falar sobre parceria / empresas →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Tira-dúvidas</span>
+          <h2>Perguntas frequentes</h2>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq" name="faq" open>
+            <summary>Como os convidados entram? Precisam baixar app ou criar conta?</summary>
+            <p>Não precisa baixar nada nem criar login ou senha! O jeito que mais gera participação é colar o link direto no grupo de WhatsApp dos convidados — e você também recebe o QR Code pronto para telão, entrada ou mesas. Em 1 toque, abre no navegador do celular e o convidado só digita o nome para começar a jogar.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>É grátis mesmo? Qual é a pegadinha?</summary>
+            <p>Não tem pegadinha, cartão de crédito nem cobrança surpresa depois da festa. O Foto Festa é gratuito para você e para os seus convidados — sem marca d'água e sem cobrar para liberar suas fotos depois. Nosso objetivo é que cada vez mais pessoas conheçam e indiquem a experiência em novas festas e empresas.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>Dá trabalho configurar? Quanto tempo leva pra deixar pronto?</summary>
+            <p>Quase nenhum trabalho! Você só nos diz no WhatsApp o tipo de evento e a data. Entregamos o link e o QR Code prontos em poucos minutos, já com uma trilha de desafios criada para o seu evento. Se quiser mudar alguma frase ou prêmio, você ajusta em segundos.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>E se convidados mais velhos (avós, tios) não souberem usar?</summary>
+            <p>Foi feito para qualquer idade. Se a pessoa sabe abrir um link no WhatsApp, ela sabe usar o Foto Festa: toca no link, digita o próprio nome e clica para fotografar. Não tem app para instalar, senha para criar nem menu complicado.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>Posso personalizar os desafios, os prêmios e o nome da festa ou empresa?</summary>
+            <p>Sim! Você pode usar nossas sugestões prontas, editar o texto de qualquer desafio, criar missões exclusivas (como “selfie com o aniversariante” ou “foto com outra equipe”) e definir as recompensas reais que quiser oferecer — de um drink no bar a brindes da sua marca.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>Funciona bem para encontros de empresas e eventos corporativos?</summary>
+            <p>Sim! É excelente como quebra-gelo em confraternizações, convenções, treinamentos e festas de fim de ano. Os desafios conectam equipes diferentes, reforçam a cultura da empresa e permitem liberar brindes e votar na melhor foto no telão.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>Funciona em iPhone e Android? E o convidado pode apagar uma foto?</summary>
+            <p>Sim, funciona perfeitamente no Safari do iPhone e no Chrome de celulares Android. E cada foto enviada tem um botão de lixeira para o próprio autor remover quando quiser — com recálculo automático da trilha.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>Por quanto tempo as fotos ficam guardadas? Existe limite de fotos?</summary>
+            <p>Na versão gratuita, cada evento comporta <strong>até 1.000 fotos</strong> em alta qualidade, separadas por convidado. Elas ficam disponíveis por <strong>7 dias após a festa</strong> para você baixar tudo com calma — depois desse prazo, o álbum é encerrado para maior privacidade.</p>
+          </details>
+
+          <details class="faq" name="faq">
+            <summary>Como funciona a privacidade das fotos e a LGPD?</summary>
+            <p>O álbum é privado do organizador do evento e não exigimos e-mail, CPF ou senha dos convidados. Esta página também não usa cookies de rastreamento nem salva os dados do formulário em banco próprio. <button type="button" class="link-btn js-open-lgpd">Ler a Política de Privacidade completa</button>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. CTA FINAL + FORMULÁRIO SEM FRICÇÃO -->
+    <section id="pedir">
+      <div class="container">
+        <div class="cta-box reveal">
+          <h2>Receba seu link interativo pronto — em minutos e de graça</h2>
+          <p>Preencha 2 campos abaixo para abrir nosso WhatsApp já com os dados do seu evento. A gente monta tudo com você e te entrega o link para colar no grupo dos convidados.</p>
+
+          <form class="lead-form" id="leadForm" novalidate>
+            <div class="field">
+              <label for="fNome">Seu nome *</label>
+              <input id="fNome" name="nome" type="text" placeholder="Ex.: Mariana Silva" required autocomplete="name">
+            </div>
+
+            <div class="field">
+              <label for="fTipo">Tipo de evento *</label>
+              <select id="fTipo" name="tipo" required>
+                <option value="">Escolha o tipo…</option>
+                <option>15 anos</option>
+                <option>Aniversário adulto</option>
+                <option>Aniversário jovem</option>
+                <option>Corporativo / Encontro de empresa</option>
+                <option>Casamento</option>
+                <option>Formatura</option>
+                <option>Infantil (criança)</option>
+                <option>Adolescente</option>
+                <option>18 anos (maioridade)</option>
+                <option>Bebê (1º aninho)</option>
+                <option>Chá de bebê / revelação</option>
+                <option>Festa em geral</option>
+              </select>
+            </div>
+
+            <div class="full">
+              <span class="field-legend">Quando vai ser? (opcional — 1 toque)</span>
+              <div class="chip-group" id="whenGroup" role="group" aria-label="Quando será o evento" style="margin-bottom:0;">
+                <button type="button" class="chip-btn" data-when="Este mês" aria-pressed="false">Este mês</button>
+                <button type="button" class="chip-btn" data-when="Próximo mês" aria-pressed="false">Próximo mês</button>
+                <button type="button" class="chip-btn" data-when="Mais pra frente" aria-pressed="false">Mais pra frente</button>
+                <button type="button" class="chip-btn" data-when="A definir" aria-pressed="true">A definir</button>
+              </div>
+            </div>
+
+            <div class="full">
+              <span class="field-legend">Porte aproximado (opcional — 1 toque)</span>
+              <div class="chip-group" id="sizeGroup" role="group" aria-label="Número aproximado de convidados" style="margin-bottom:0;">
+                <button type="button" class="chip-btn" data-size="Até 50 pessoas" aria-pressed="false">Até 50</button>
+                <button type="button" class="chip-btn" data-size="50 a 150 pessoas" aria-pressed="true">50 a 150</button>
+                <button type="button" class="chip-btn" data-size="Mais de 150 pessoas" aria-pressed="false">150+</button>
+                <button type="button" class="chip-btn" data-size="A definir" aria-pressed="false">A definir</button>
+              </div>
+            </div>
+
+            <div class="wa-preview full" aria-live="polite">
+              <small>Prévia da mensagem que será aberta no seu WhatsApp</small>
+              <pre id="waPreviewText"></pre>
+            </div>
+
+            <p class="form-err full" id="formErr" role="alert"></p>
+
+            <div class="full">
+              <button class="btn btn-lime btn-full" type="submit">
+                Receber meu link grátis no WhatsApp
+                <span aria-hidden="true">→</span>
+              </button>
+              <p class="form-note">
+                Atendimento humano no WhatsApp · Sem cartão nem pegadinha · Nenhum dado é salvo nesta página ·
+                <button type="button" class="link-btn js-open-lgpd">Política de Privacidade (LGPD)</button>
+              </p>
+              <p class="form-direct">
+                Prefere ir direto sem preencher?
+                <a class="link-btn js-wa" data-msg="Oi! Quero ativar o Foto Festa grátis no meu evento e receber meu link pro WhatsApp 🎉" href="#pedir">Chamar agora no WhatsApp</a>
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 11. FOOTER -->
+  <footer>
+    <div class="container footer-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true">
+          <use href="#ff-logo-mark"/>
+        </svg>
+        <span class="brand-word">Foto <span class="brand-accent">Festa</span></span>
+      </div>
+      <div class="footer-links">
+        <span>Já tem um evento ativo? <a href="../">Acesse pelo link ou QR Code</a></span>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="link-btn js-open-lgpd">Privacidade e LGPD</button>
+      </div>
+      <p class="footer-copy">© <span id="ano">2026</span> Foto Festa. Interatividade, desafios e fotos em tempo real para festas e eventos.</p>
+    </div>
+  </footer>
+
+  <!-- Native LGPD / Privacy Policy Modal -->
+  <dialog class="lgpd-dialog" id="lgpdDialog" closedby="any" aria-labelledby="lgpdTitle">
+    <div class="dialog-head">
+      <h2 id="lgpdTitle">Política de Privacidade e LGPD</h2>
+      <button type="button" class="dialog-close" id="lgpdClose" aria-label="Fechar Política de Privacidade">×</button>
+    </div>
+    <div class="dialog-body">
+      <h3>1. Dados coletados nesta página</h3>
+      <p>
+        Esta página de apresentação (<strong>Foto Festa</strong>) aplica o princípio da minimização da <strong>Lei Geral de Proteção de Dados (Lei nº 13.709/2018 – LGPD)</strong>. Os dados informados no formulário (nome, tipo de evento, período e porte aproximado) <strong>não são gravados em banco de dados por esta página</strong>: eles servem exclusivamente para montar a mensagem pré-preenchida que você envia voluntariamente pelo WhatsApp para solicitar a ativação do serviço.
+      </p>
+
+      <h3>2. Cookies, rastreamento e recursos externos</h3>
+      <p>
+        Não utilizamos cookies de publicidade, pixels de rastreamento ou ferramentas de analytics comportamental nesta página. Apenas recursos visuais de tipografia e imagens ilustrativas podem ser carregados pelo navegador para exibir o layout, e o contato voluntário é realizado pelo WhatsApp, sujeito à política de privacidade daquela plataforma.
+      </p>
+
+      <h3>3. Dados tratados durante a festa e prazo de retenção</h3>
+      <p>
+        Quando o Foto Festa está ativo em um evento, o organizador atua como responsável pelo álbum privado da festa. Para participar, o convidado informa apenas o nome (e, quando habilitada pelo organizador, uma selfie de entrada) e envia as fotos que desejar (até o limite de 1.000 fotos por evento na versão gratuita). Não solicitamos CPF, e-mail, telefone ou senha dos convidados. As fotos permanecem disponíveis ao organizador por <strong>7 dias após o evento</strong> para download, sendo encerradas após esse prazo em conformidade com o princípio de limitação do armazenamento da LGPD.
+      </p>
+
+      <h3>4. Eventos com crianças e adolescentes (Art. 14 da LGPD)</h3>
+      <p>
+        Em festas infantis, de 15 anos ou com participação de menores de idade, o organizador do evento é o responsável por obter a autorização dos pais ou responsáveis legais (em especial no caso de crianças menores de 12 anos, conforme o Art. 14, § 1º da LGPD) e garantir que o álbum seja utilizado exclusivamente de forma privada e respeitosa.
+      </p>
+
+      <h3>5. Seus direitos como titular (Art. 18 da LGPD)</h3>
+      <ul>
+        <li>Confirmar a existência de tratamento e solicitar acesso ou correção de dados;</li>
+        <li>Remover diretamente fotos enviadas durante o evento ou solicitar a exclusão definitiva ao organizador;</li>
+        <li>Revogar consentimento ou tirar dúvidas sobre privacidade a qualquer momento.</li>
+      </ul>
+      <p>
+        Para exercer seus direitos ou falar sobre proteção de dados com nossa equipe, entre em contato pelo nosso
+        <a class="link-btn js-wa" data-msg="Oi! Tenho uma solicitação sobre privacidade/LGPD no Foto Festa." href="#pedir">canal de atendimento no WhatsApp</a>.
+      </p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-primary btn-sm" id="lgpdOk">Entendi</button>
+    </div>
+  </dialog>
+
+  <!-- Sticky Mobile CTA Bar / Desktop Floating WhatsApp -->
+  <div class="sticky-cta" id="stickyCta" inert>
+    <div class="sticky-meta">
+      <b>Foto Festa</b>
+      <span>100% grátis · sem app</span>
+    </div>
+    <a class="sticky-btn js-wa" data-msg="Oi! Vi a página do Foto Festa e quero ativar grátis no meu evento 🎉" href="#pedir" aria-label="Ativar grátis no WhatsApp">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.23c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1-2.41.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.49.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.62-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.93.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/>
+      </svg>
+      <span>Ativar grátis</span>
+    </a>
+  </div>
+
+  <script>
+    const WHATSAPP = '5551985985362';
+    const waUrl = msg => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+
+    // Preenche todos os links de CTA para o WhatsApp
+    document.querySelectorAll('.js-wa').forEach(el => {
+      const msg = el.dataset.msg || 'Oi! Quero ativar o Foto Festa grátis no meu evento 🎉';
+      el.href = waUrl(msg);
+      el.target = '_blank';
+      el.rel = 'noopener noreferrer';
+      if (!el.title) el.title = 'Abrir conversa no WhatsApp em nova aba';
+    });
+
+    // Ano no rodapé
+    document.getElementById('ano').textContent = new Date().getFullYear();
+
+    // 1. Mockup interativo no Hero (teste em 1 toque do loop desafio -> recompensa)
+    const mockBtn = document.getElementById('mockTryBtn');
+    const mockNum = document.getElementById('mockTryNum');
+    const mockTag = document.getElementById('mockTryTag');
+    const mockStep = document.getElementById('mockStep');
+    const mockCounter = document.getElementById('mockCounter');
+    const mockBar = document.getElementById('mockBarFill');
+    const mockToast = document.getElementById('mockToast');
+    const mockToastTitle = document.getElementById('mockToastTitle');
+    const mockToastDesc = document.getElementById('mockToastDesc');
+
+    if (mockBtn) {
+      let completed = false;
+      mockBtn.addEventListener('click', () => {
+        completed = !completed;
+        mockBtn.classList.toggle('done', completed);
+        mockBtn.setAttribute('aria-pressed', String(completed));
+        mockNum.textContent = completed ? '✓' : '5';
+        mockTag.textContent = completed ? 'Feito!' : 'Testar';
+        mockStep.textContent = completed ? '5/5 desafios' : '4/5 desafios';
+        mockCounter.textContent = completed ? '8 fotos' : '7 fotos';
+        mockBar.style.width = completed ? '100%' : '80%';
+        mockToast.classList.toggle('unlocked', completed);
+        mockToastTitle.textContent = completed ? '🎉 Recompensa liberada!' : '🎁 Falta só 1 desafio!';
+        mockToastDesc.textContent = completed
+          ? 'Mostre esta tela no bar e ganhe um drink especial'
+          : 'Toque no desafio #5 acima para ver a recompensa liberar';
+      });
+    }
+
+    // 2. Simulador interativo de trilha (2 toques -> WhatsApp já qualificado)
+    const TRAILS = {
+      '15 anos': ['A entrada da debutante', 'A troca do sapato', 'Uma pose de capa de revista', 'Selfie com careta da turma'],
+      'Aniversário': ['Foto com o aniversariante', 'A hora do parabéns', 'Uma foto de várias gerações', 'O drink ou prato mais bonito'],
+      'Corporativo': ['Selfie com quem você acabou de conhecer', 'Foto da equipe reunida', 'Melhor clique com a marca do evento', 'Brinde de celebração do time'],
+      'Casamento': ['A primeira dança dos noivos', 'O buquê sendo jogado', 'Mesa inteira fazendo brinde', 'A pista bombando à noite'],
+      'Formatura': ['O lançamento do capelo', 'Selfie com a família orgulhosa', 'Abraço dos colegas de turma', 'Foto épica na pista de dança'],
+      'Infantil': ['Soprando as velinhas do bolo', 'A decoração completa da mesa', 'Selfie divertida com o aniversariante', 'A família reunida no parabéns'],
+    };
+
+    let simType = '15 anos';
+    let simReward = 'Drink especial no bar';
+    const simTitle = document.getElementById('simTitle');
+    const simList = document.getElementById('simList');
+    const simRewardText = document.getElementById('simRewardText');
+    const simCta = document.getElementById('simCta');
+
+    const renderSim = () => {
+      const items = TRAILS[simType] || TRAILS['15 anos'];
+      simTitle.textContent = `Prévia · ${simType}`;
+      simList.innerHTML = items.map((t, idx) => `<li><i>${idx + 1}</i><span>${t}</span></li>`).join('');
+      simRewardText.innerHTML = `<b>🎁 Recompensa ao completar:</b> ${simReward}`;
+      const msg = [
+        'Oi! Testei o simulador do Foto Festa e quero ativar grátis no meu evento 🎉',
+        `Tipo de evento: ${simType}`,
+        `Recompensa desejada: ${simReward}`,
+        'Pode me enviar meu link para o grupo de WhatsApp?',
+      ].join('\n');
+      simCta.href = waUrl(msg);
+    };
+
+    document.querySelectorAll('#simTypeGroup .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simType = btn.dataset.simType;
+        document.querySelectorAll('#simTypeGroup .chip-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        renderSim();
+      });
+    });
+
+    document.querySelectorAll('#simRewardGroup .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simReward = btn.dataset.simReward;
+        document.querySelectorAll('#simRewardGroup .chip-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        renderSim();
+      });
+    });
+    renderSim();
+
+    // 3. Modal nativo de Política de Privacidade / LGPD (<dialog>)
+    const lgpdDialog = document.getElementById('lgpdDialog');
+    const closeLgpd = () => lgpdDialog.close();
+    document.querySelectorAll('.js-open-lgpd').forEach(btn => {
+      btn.addEventListener('click', () => lgpdDialog.showModal());
+    });
+    document.getElementById('lgpdClose').addEventListener('click', closeLgpd);
+    document.getElementById('lgpdOk').addEventListener('click', closeLgpd);
+    lgpdDialog.addEventListener('click', e => {
+      if (e.target === lgpdDialog) closeLgpd();
+    });
+
+    // 4. Formulário final sem fricção + prévia ao vivo da mensagem do WhatsApp
+    const form = document.getElementById('leadForm');
+    const errEl = document.getElementById('formErr');
+    const fNome = document.getElementById('fNome');
+    const fTipo = document.getElementById('fTipo');
+    const waPreviewText = document.getElementById('waPreviewText');
+
+    let selectedWhen = 'A definir';
+    let selectedSize = '50 a 150 pessoas';
+
+    const buildLeadMsg = () => {
+      const nome = fNome.value.trim() || '[Seu nome]';
+      const tipo = fTipo.value.trim() || '[Tipo de evento]';
+      return [
+        'Oi! Quero receber o link grátis do Foto Festa para o meu evento 🎉',
+        `Nome: ${nome}`,
+        `Evento: ${tipo}`,
+        `Quando: ${selectedWhen}`,
+        `Porte: ${selectedSize}`,
+      ].join('\n');
+    };
+
+    const updatePreview = () => {
+      waPreviewText.textContent = buildLeadMsg();
+    };
+
+    const clearInvalid = el => {
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+      if (errEl.textContent) errEl.textContent = '';
+    };
+
+    [fNome, fTipo].forEach(el => {
+      el.addEventListener('input', () => { clearInvalid(el); updatePreview(); });
+      el.addEventListener('change', () => { clearInvalid(el); updatePreview(); });
+    });
+
+    document.querySelectorAll('#whenGroup .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedWhen = btn.dataset.when;
+        document.querySelectorAll('#whenGroup .chip-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        updatePreview();
+      });
+    });
+
+    document.querySelectorAll('#sizeGroup .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedSize = btn.dataset.size;
+        document.querySelectorAll('#sizeGroup .chip-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        updatePreview();
+      });
+    });
+    updatePreview();
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      errEl.textContent = '';
+      [fNome, fTipo].forEach(clearInvalid);
+
+      if (!fNome.value.trim()) {
+        fNome.setAttribute('aria-invalid', 'true');
+        fNome.setAttribute('aria-describedby', 'formErr');
+        errEl.textContent = 'Preencha seu nome para montar a mensagem.';
+        fNome.focus();
+        return;
+      }
+      if (!fTipo.value.trim()) {
+        fTipo.setAttribute('aria-invalid', 'true');
+        fTipo.setAttribute('aria-describedby', 'formErr');
+        errEl.textContent = 'Escolha o tipo de evento para continuar.';
+        fTipo.focus();
+        return;
+      }
+
+      window.open(waUrl(buildLeadMsg()), '_blank', 'noopener,noreferrer');
+    });
+
+    // 5. Sticky CTA Bar inteligente (oculta quando Hero OU formulário #pedir estão visíveis)
+    const stickyCta = document.getElementById('stickyCta');
+    const heroEl = document.querySelector('.hero');
+    const pedirEl = document.getElementById('pedir');
+    if (stickyCta && heroEl && 'IntersectionObserver' in window) {
+      let heroVisible = true;
+      let formVisible = false;
+      const syncSticky = () => {
+        const show = !heroVisible && !formVisible;
+        stickyCta.classList.toggle('show', show);
+        stickyCta.inert = !show;
+      };
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.target === heroEl) heroVisible = entry.isIntersecting;
+          if (entry.target === pedirEl) formVisible = entry.isIntersecting;
+        });
+        syncSticky();
+      }, { threshold: 0.12 });
+      obs.observe(heroEl);
+      if (pedirEl) obs.observe(pedirEl);
+    }
+
+    // 6. Mosaico de fundo adiado pós-load, com cache 100% reutilizado e respeito a Save-Data
+    const initMosaic = () => {
+      const mosaicEl = document.getElementById('photoMosaic');
+      if (!mosaicEl || (navigator.connection && navigator.connection.saveData)) return;
+      const BG_IDS = [
+        '1520854221256-17451cc331bf', '1640827013600-1f5411ec366b', '1510154221590-ff63e90a136f', '1532712938310-34cb3982ef74',
+        '1763959949905-efd5c86d6b27', '1604917621956-10dfa7cce2e7', '1583939003579-730e3918a45a', '1770135005669-0094609c733e',
+        '1714611302520-5afa2c3e26df', '1470116945706-e6bf5d5a53ca', '1519741497674-611481863552', '1577998474517-7eeeed4e448a',
+        '1776013836730-a532b0796974', '1773243086679-20c427d28092', '1591604466107-ec97de577aff', '1606800052052-a08af7148866',
+        '1606216794079-73f85bbd57d5', '1517263904808-5dc91e3e7044', '1465495976277-4387d4b0b4c6', '1560439514-4e9645039924',
+        '1513151233558-d860c5398176', '1545696563-af8f6ec2295a'
+      ];
+      const heights = [170, 125, 200, 145, 185, 135];
+      const total = window.innerWidth >= 900 ? 42 : (window.innerWidth >= 640 ? 30 : 21);
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < total; i++) {
+        const h = heights[i % heights.length];
+        const id = BG_IDS[i % BG_IDS.length];
+        const img = new Image();
+        img.src = `https://images.unsplash.com/photo-${id}?w=320&h=360&q=50&auto=format&fit=crop&sat=-100`;
+        img.alt = '';
+        img.decoding = 'async';
+        img.loading = 'lazy';
+        img.fetchPriority = 'low';
+        img.style.height = `${h}px`;
+        img.addEventListener('load', () => img.classList.add('in'), { once: true });
+        if (img.complete) img.classList.add('in');
+        frag.appendChild(img);
+      }
+      mosaicEl.appendChild(frag);
+    };
+
+    window.addEventListener('load', () => {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(initMosaic, { timeout: 1200 });
+      } else {
+        setTimeout(initMosaic, 200);
+      }
+    }, { once: true });
+
+    // 7. Fallback de animação ao rolar apenas quando CSS Scroll-Driven Animations não é suportado
+    const supportsScrollDriven = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!supportsScrollDriven) {
+      if (prefersReduced || !('IntersectionObserver' in window)) {
+        document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+      } else {
+        const io = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+      }
+    }
+  </script>
+</body>
+</html>

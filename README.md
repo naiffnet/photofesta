@@ -2,8 +2,11 @@
 
 **Álbum colaborativo de festas, direto no seu Google Drive.** Os convidados leem um QR Code, tiram fotos pelo celular e elas caem numa pasta organizada por participante. Sem aplicativo, sem conta Google para o convidado e sem custo.
 
+**Página de apresentação:** https://naiffnet.github.io/photofesta/conheca/<br>
 **Site dos convidados:** https://naiffnet.github.io/photofesta/<br>
 **Painel do organizador:** https://naiffnet.github.io/photofesta/admin (atalho para o `…/exec?admin=1` do Apps Script)
+
+Veja também a [pesquisa de concorrentes](PESQUISA_CONCORRENTES.md) e o [roadmap de próximas implementações](ROADMAP.md).
 
 ## Criando uma festa
 

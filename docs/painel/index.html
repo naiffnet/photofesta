@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel da festa – Foto Festa</title>
+  <link rel="icon" type="image/svg+xml" href="../conheca/img/logo.svg">
+  <meta name="theme-color" content="#0b0b10">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0b10;
+      --surface: rgba(18, 18, 28, 0.86);
+      --border: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text: #f7f7fb;
+      --muted: #bcbcd0;
+      --pink: #d61f69;
+      --violet: #5b3ce6;
+      --lime: #c6ff3d;
+      --ok: #8fd6b0;
+      --err: #ff8a9c;
+      --display: "Bricolage Grotesque", system-ui, sans-serif;
+      --sans: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(620px circle at 10% 8%, rgba(255, 61, 139, 0.16), transparent 65%),
+        radial-gradient(620px circle at 90% 18%, rgba(123, 92, 255, 0.18), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 28px 18px 80px;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .brand img { width: 34px; height: 34px; display: block; }
+
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(1.85rem, 5vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.08;
+      margin: 0 0 6px;
+    }
+    .sub {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 20px;
+      margin-bottom: 18px;
+    }
+    .card.highlight {
+      border-color: rgba(198, 255, 61, 0.45);
+      background: linear-gradient(145deg, rgba(198, 255, 61, 0.08), rgba(91, 60, 230, 0.14)), var(--surface);
+    }
+    h2 {
+      font-family: var(--display);
+      font-size: 1.16rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+    .hint {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    /* Seletor de perfil: Produtor vs Aniversariante */
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .role-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .role-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 15px 16px;
+      border-radius: 18px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .role-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .role-btn[aria-pressed="true"] {
+      border-color: var(--lime);
+      background: rgba(198, 255, 61, 0.12);
+    }
+    .role-btn b {
+      font-family: var(--display);
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .role-btn span {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font: 700 0.88rem var(--sans);
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn[disabled] { opacity: 0.5; cursor: wait; }
+    .btn-primary { background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; }
+    .btn-lime { background: var(--lime); color: #0b0b10; }
+    .btn-ghost { background: rgba(255, 255, 255, 0.06); border-color: var(--border-strong); color: var(--text); }
+    .btn-full { width: 100%; min-height: 50px; font-size: 0.96rem; }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .linkbox {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .linkbox input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(8, 8, 12, 0.8);
+      color: #dcdceb;
+      font: 400 0.82rem var(--sans);
+    }
+
+    label.field {
+      display: block;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    label.field input,
+    label.field select {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      min-height: 44px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(8, 8, 12, 0.8);
+      color: #fff;
+      font: 400 0.94rem var(--sans);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .switch-row:first-of-type { border-top: 0; padding-top: 4px; }
+    .switch-row b { display: block; font-size: 0.94rem; }
+    .switch-row small { display: block; color: var(--muted); font-size: 0.8rem; }
+    .switch-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--lime);
+      flex: none;
+      cursor: pointer;
+    }
+
+    .list { display: grid; gap: 8px; margin: 10px 0 12px; }
+    .item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .item input, .item select {
+      flex: 1 1 140px;
+      min-width: 0;
+      min-height: 38px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(8, 8, 12, 0.78);
+      color: #fff;
+      font: 400 0.88rem var(--sans);
+    }
+    .item .num { flex: 0 0 68px; text-align: center; }
+    .x-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: none;
+      color: #fff;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .pill-status {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--ok);
+      color: var(--ok);
+    }
+    .pill-status.off { border-color: var(--err); color: var(--err); }
+
+    .rank { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+    .rank li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .rank .pos { font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: var(--lime); width: 32px; text-align: center; }
+    .rank .th { width: 58px; height: 58px; border-radius: 10px; background: #1a1a26 center/cover no-repeat; flex: none; }
+    .rank b { display: block; font-size: 0.94rem; }
+    .rank span { font-size: 0.8rem; color: var(--muted); }
+
+    .msg { min-height: 1.2em; margin: 10px 0 0; font-size: 0.88rem; font-weight: 600; }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--err); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="brand">
+      <img src="../conheca/img/logo.svg" alt="" aria-hidden="true">
+      <span>Foto Festa · Painel da festa</span>
+    </div>
+    <span class="pill-status" id="statusPill" hidden>Recebendo fotos</span>
+  </div>
+
+  <section class="card" id="loadCard">
+    <h1 id="loadTitle">Abrindo painel da festa…</h1>
+    <p class="sub" id="loadDesc">Carregando as configurações do seu evento.</p>
+  </section>
+
+  <div id="app" hidden>
+    <h1 id="evTitle">Minha festa</h1>
+    <p class="sub">Gerencie os desafios, recompensas, telão, votação e links deste evento.</p>
+
+    <!-- 1. Perfil do Administrador da Festa -->
+    <section class="card">
+      <h2>Quem está administrando esta festa?</h2>
+      <p class="hint">Escolha o perfil abaixo. Quando selecionado <strong>Produtor da festa</strong>, liberamos um ambiente exclusivo para o aniversariante acompanhar fotos aleatórias sem identificação.</p>
+      <div class="role-grid" role="group" aria-label="Perfil do administrador da festa">
+        <button type="button" class="role-btn" id="roleHost" aria-pressed="true">
+          <b>🎂 Sou o Aniversariante / Anfitrião</b>
+          <span>Você mesmo administra os desafios, votação e telão da sua festa.</span>
+        </button>
+        <button type="button" class="role-btn" id="roleProducer" aria-pressed="false">
+          <b>🎬 Sou o Produtor da festa</b>
+          <span>Você administra tudo e envia um link exclusivo para o aniversariante ver fotos aleatórias sem identificação.</span>
+        </button>
+      </div>
+      <p class="msg" id="roleMsg"></p>
+    </section>
+
+    <!-- 2. Ambiente Exclusivo do Aniversariante (visível somente no modo Produtor) -->
+    <section class="card highlight" id="honoreeCard" hidden>
+      <h2>✨ Ambiente do Aniversariante (ativo)</h2>
+      <p class="hint">Envie este link exclusivo para o aniversariante. Nele, aparecem <strong>fotos aleatórias tiradas pelos convidados, sem nenhuma identificação de quem tirou</strong>.</p>
+      <div class="linkbox">
+        <input id="honoreeLink" readonly aria-label="Link do ambiente do aniversariante">
+        <button type="button" class="btn btn-ghost" id="copyHonoree">Copiar</button>
+      </div>
+      <div class="row">
+        <a class="btn btn-lime" id="waHonoree" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
+        <a class="btn btn-ghost" id="openHonoree" target="_blank" rel="noopener noreferrer">Abrir ambiente</a>
+      </div>
+    </section>
+
+    <!-- 3. Links rápidos para os convidados e Telão -->
+    <section class="card">
+      <h2>Links do evento</h2>
+      <p class="hint">Cole o link abaixo no grupo de WhatsApp dos convidados para começar a interação.</p>
+      <div class="linkbox">
+        <input id="guestLink" readonly aria-label="Link dos convidados">
+        <button type="button" class="btn btn-ghost" id="copyGuest">Copiar</button>
+      </div>
+      <div class="row">
+        <a class="btn btn-primary" id="waGuest" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a>
+        <a class="btn btn-ghost" id="openScreen" target="_blank" rel="noopener noreferrer">📺 Abrir Telão ao vivo</a>
+        <button type="button" class="btn btn-ghost" id="toggleActiveBtn">Encerrar envios</button>
+      </div>
+    </section>
+
+    <!-- 4. Configurações ao vivo -->
+    <section class="card">
+      <h2>Recursos da festa</h2>
+      <label class="field">Nome da festa
+        <input id="fName" maxlength="80">
+      </label>
+
+      <div class="switch-row">
+        <div><b>Selfie de entrada</b><small>Pede uma selfie rápida quando o convidado entra</small></div>
+        <input type="checkbox" id="swSelfie">
+      </div>
+      <div class="switch-row">
+        <div><b>Trilha de desafios</b><small>Lista de momentos para engajar e movimentar a festa</small></div>
+        <input type="checkbox" id="swChallenges">
+      </div>
+      <div id="chWrap">
+        <div class="list" id="chList"></div>
+        <button type="button" class="btn btn-ghost" id="addCh">+ Adicionar desafio</button>
+      </div>
+
+      <div class="switch-row" style="margin-top:12px;">
+        <div><b>Recompensas</b><small>Prêmios liberados por número de fotos ou desafios</small></div>
+        <input type="checkbox" id="swRewards">
+      </div>
+      <div id="rwWrap">
+        <div class="list" id="rwList"></div>
+        <button type="button" class="btn btn-ghost" id="addRw">+ Adicionar recompensa</button>
+      </div>
+
+      <div class="switch-row" style="margin-top:12px;">
+        <div><b>Votação da melhor foto</b><small>Convidados votam de 1 a 5 estrelas de forma anônima</small></div>
+        <input type="checkbox" id="swVoting">
+      </div>
+
+      <div style="margin-top:18px;">
+        <button type="button" class="btn btn-lime btn-full" id="saveBtn">Salvar alterações ao vivo</button>
+        <p class="msg" id="saveMsg"></p>
+      </div>
+    </section>
+
+    <!-- 5. Controle da Votação -->
+    <section class="card" id="voteCard">
+      <h2>🏆 Votação da melhor foto</h2>
+      <p class="hint" id="voteStatus">Carregando status da votação…</p>
+      <div class="row" style="margin-bottom:12px;">
+        <button type="button" class="btn btn-primary" id="vStart">Começar votação agora</button>
+        <button type="button" class="btn btn-ghost" id="vEnd">Encerrar votação</button>
+        <a class="btn btn-ghost" id="openVote" target="_blank" rel="noopener noreferrer">Abrir link de votação</a>
+      </div>
+      <p class="msg" id="vMsg"></p>
+      <ol class="rank" id="vRank"></ol>
+    </section>
+  </div>
+</main>
+
+<script>
+  const API = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA/exec';
+  const $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  const EVENT = (qs.get('e') || '').replace(/[^a-f0-9]/g, '');
+  const KEY = (qs.get('k') || '').replace(/[^a-zA-Z0-9_-]/g, '');
+
+  let currentEv = null;
+
+  function setMsg(el, text, cls) {
+    el.textContent = text || '';
+    el.className = 'msg' + (cls ? ' ' + cls : '');
+  }
+
+  async function apiGet(params) {
+    const u = API + '?' + new URLSearchParams(params).toString();
+    const r = await fetch(u);
+    return r.json();
+  }
+
+  async function apiPost(body) {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
+    return r.json();
+  }
+
+  function addChallengeRow(c) {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const inp = document.createElement('input');
+    inp.placeholder = 'Ex.: Selfie com o aniversariante';
+    inp.maxLength = 60;
+    inp.value = (c && c.title) || '';
+    inp.dataset.id = (c && c.id) || '';
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'x-btn'; rm.textContent = '×'; rm.title = 'Remover';
+    rm.onclick = () => div.remove();
+    div.append(inp, rm);
+    $('chList').appendChild(div);
+  }
+
+  function addRewardRow(r) {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const kind = document.createElement('select');
+    kind.innerHTML = '<option value="fotos">Fotos</option><option value="desafios">Desafios</option>';
+    kind.value = (r && r.kind === 'desafios') ? 'desafios' : 'fotos';
+    const num = document.createElement('input');
+    num.type = 'number'; num.min = 1; num.max = 999; num.className = 'num';
+    num.value = (r && r.n) || 5;
+    const title = document.createElement('input');
+    title.placeholder = 'Título da conquista'; title.maxLength = 50;
+    title.value = (r && r.title) || '';
+    const prize = document.createElement('input');
+    prize.placeholder = 'Prêmio (ex.: Ganhe um drink no bar)'; prize.maxLength = 120;
+    prize.value = (r && r.prize) || '';
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'x-btn'; rm.textContent = '×';
+    rm.onclick = () => div.remove();
+    div._get = () => ({ kind: kind.value, n: num.value, title: title.value, prize: prize.value });
+    div.append(kind, num, title, prize, rm);
+    $('rwList').appendChild(div);
+  }
+
+  function syncRoleUi(role) {
+    const isProd = role === 'producer';
+    $('roleHost').setAttribute('aria-pressed', String(!isProd));
+    $('roleProducer').setAttribute('aria-pressed', String(isProd));
+    $('honoreeCard').hidden = !isProd;
+  }
+
+  function renderData(res) {
+    const ev = res.event;
+    currentEv = ev;
+    $('loadCard').hidden = true;
+    $('app').hidden = false;
+    document.title = `Painel · ${ev.name}`;
+    $('evTitle').textContent = ev.name;
+
+    const st = $('statusPill');
+    st.hidden = false;
+    st.textContent = ev.active ? 'Recebendo fotos' : 'Envios encerrados';
+    st.classList.toggle('off', !ev.active);
+    $('toggleActiveBtn').textContent = ev.active ? 'Encerrar envios' : 'Reabrir envios';
+
+    syncRoleUi(ev.adminRole);
+
+    $('honoreeLink').value = ev.honoreeLink;
+    $('openHonoree').href = ev.honoreeLink;
+    $('waHonoree').href = 'https://wa.me/?text=' + encodeURIComponent(
+      `✨ Seu ambiente exclusivo da festa "${ev.name}" está pronto! Toque no link para ver fotos aleatórias que os convidados estão tirando (sem spoiler de quem tirou):\n${ev.honoreeLink}`
+    );
+
+    $('guestLink').value = ev.link;
+    $('waGuest').href = 'https://wa.me/?text=' + encodeURIComponent(
+      `🎉 Entre no jogo de fotos da festa "${ev.name}"! Sem baixar app — é só tocar no link, cumprir os desafios e participar:\n${ev.link}`
+    );
+    $('openScreen').href = ev.screenLink;
+    $('openVote').href = ev.voteLink;
+
+    $('fName').value = ev.name;
+    const f = ev.features || {};
+    $('swSelfie').checked = f.selfie !== false;
+    $('swChallenges').checked = !!f.challenges;
+    $('swRewards').checked = !!f.rewards;
+    $('swVoting').checked = !!f.voting;
+    $('chWrap').hidden = !f.challenges;
+    $('rwWrap').hidden = !f.rewards;
+
+    $('chList').innerHTML = '';
+    (ev.challenges || []).forEach(addChallengeRow);
+    $('rwList').innerHTML = '';
+    (ev.rewards || []).forEach(addRewardRow);
+
+    // Votação
+    const v = res.voting || { status: 'off', voters: 0, ranking: [] };
+    const statusMap = {
+      off: 'Votação desligada. Ative o recurso acima e clique em Salvar para usar.',
+      waiting: 'Pronta para começar! Clique em "Começar votação agora" quando quiser liberar.',
+      nominating: 'Fotógrafos escolhendo sua melhor foto agora! A votação abre em instantes.',
+      open: `Votação aberta ao vivo! ${v.voters} pessoa(s) já votaram.`,
+      closed: `Votação encerrada. ${v.voters} pessoa(s) votaram.`,
+    };
+    $('voteStatus').textContent = statusMap[v.status] || '';
+    $('vEnd').hidden = v.status === 'closed' || v.status === 'off';
+    const ol = $('vRank');
+    ol.innerHTML = '';
+    (v.ranking || []).forEach(r => {
+      const li = document.createElement('li');
+      const th = document.createElement('div');
+      th.className = 'th';
+      li.innerHTML = `<span class="pos">${r.pos}º</span>`;
+      li.appendChild(th);
+      const info = document.createElement('div');
+      info.innerHTML = `<b>${r.guest}</b><span>${r.count ? r.avg.toFixed(1).replace('.', ',') + ' ★ · ' + r.count + ' voto(s)' : 'sem votos ainda'}</span>`;
+      li.appendChild(info);
+      ol.appendChild(li);
+      apiGet({ api: 'host_votephoto', e: EVENT, k: KEY, id: r.id }).then(p => {
+        if (p.ok) th.style.backgroundImage = `url("data:${p.mime};base64,${p.data}")`;
+      }).catch(() => {});
+    });
+  }
+
+  async function switchRole(role) {
+    if (!currentEv || currentEv.adminRole === role) return;
+    syncRoleUi(role);
+    setMsg($('roleMsg'), 'Salvando perfil…');
+    try {
+      const res = await apiPost({ action: 'host_update', event: EVENT, key: KEY, adminRole: role });
+      if (!res.ok) throw new Error(res.error);
+      renderData(res);
+      setMsg($('roleMsg'), role === 'producer'
+        ? 'Modo Produtor ativado! O link do Ambiente do Aniversariante já está liberado abaixo.'
+        : 'Modo Aniversariante ativado.', 'ok');
+    } catch (e) {
+      setMsg($('roleMsg'), e.message || 'Erro ao trocar perfil.', 'err');
+    }
+  }
+
+  $('roleHost').onclick = () => switchRole('host');
+  $('roleProducer').onclick = () => switchRole('producer');
+  $('swChallenges').onchange = () => { $('chWrap').hidden = !$('swChallenges').checked; };
+  $('swRewards').onchange = () => { $('rwWrap').hidden = !$('swRewards').checked; };
+  $('addCh').onclick = () => addChallengeRow();
+  $('addRw').onclick = () => addRewardRow();
+
+  const wireCopy = (btnId, inputId) => {
+    $(btnId).onclick = async () => {
+      const inp = $(inputId);
+      try { await navigator.clipboard.writeText(inp.value); } catch (_) { inp.select(); document.execCommand('copy'); }
+      $(btnId).textContent = 'Copiado ✓';
+      setTimeout(() => { $(btnId).textContent = 'Copiar'; }, 1600);
+    };
+  };
+  wireCopy('copyGuest', 'guestLink');
+  wireCopy('copyHonoree', 'honoreeLink');
+
+  $('toggleActiveBtn').onclick = async () => {
+    if (!currentEv) return;
+    $('toggleActiveBtn').disabled = true;
+    try {
+      const res = await apiPost({ action: 'host_update', event: EVENT, key: KEY, active: !currentEv.active });
+      if (!res.ok) throw new Error(res.error);
+      renderData(res);
+    } catch (e) { alert(e.message || 'Erro'); }
+    finally { $('toggleActiveBtn').disabled = false; }
+  };
+
+  $('saveBtn').onclick = async () => {
+    if (!currentEv) return;
+    $('saveBtn').disabled = true;
+    setMsg($('saveMsg'), 'Salvando…');
+    try {
+      const cfg = {
+        name: $('fName').value.trim(),
+        adminRole: currentEv.adminRole,
+        selfieText: currentEv.selfieText,
+        startsAt: currentEv.startsAt,
+        endsAt: currentEv.endsAt,
+        votingStart: currentEv.votingStart,
+        votingEnd: currentEv.votingEnd,
+        votingPick: currentEv.votingPick || 1,
+        features: {
+          selfie: $('swSelfie').checked,
+          schedule: !!(currentEv.features && currentEv.features.schedule),
+          challenges: $('swChallenges').checked,
+          rewards: $('swRewards').checked,
+          voting: $('swVoting').checked,
+        },
+        challenges: [...$('chList').querySelectorAll('input')].map(i => ({ id: i.dataset.id, title: i.value })),
+        rewards: [...$('rwList').querySelectorAll('.item')].map(r => r._get()),
+      };
+      const res = await apiPost({ action: 'host_update', event: EVENT, key: KEY, cfg });
+      if (!res.ok) throw new Error(res.error);
+      renderData(res);
+      setMsg($('saveMsg'), 'Alterações salvas e já ativas para os convidados ✓', 'ok');
+    } catch (e) {
+      setMsg($('saveMsg'), e.message || 'Erro ao salvar.', 'err');
+    } finally {
+      $('saveBtn').disabled = false;
+    }
+  };
+
+  async function doVote(mode) {
+    if (mode === 'end' && !confirm('Encerrar a votação agora e mostrar o resultado final?')) return;
+    setMsg($('vMsg'), mode === 'start' ? 'Iniciando votação…' : 'Encerrando votação…');
+    try {
+      const res = await apiPost({ action: 'host_voting', event: EVENT, key: KEY, mode, minutes: currentEv.votingPick || 1 });
+      if (!res.ok) throw new Error(res.error);
+      renderData(res);
+      setMsg($('vMsg'), mode === 'start' ? 'Votação iniciada!' : 'Votação encerrada!', 'ok');
+    } catch (e) {
+      setMsg($('vMsg'), e.message || 'Erro na votação.', 'err');
+    }
+  }
+  $('vStart').onclick = () => doVote('start');
+  $('vEnd').onclick = () => doVote('end');
+
+  (async function start() {
+    if (!EVENT || !KEY) {
+      $('loadTitle').textContent = 'Link de acesso inválido';
+      $('loadDesc').textContent = 'Peça o link completo do Painel da festa ao administrador do Foto Festa.';
+      return;
+    }
+    try {
+      const res = await apiGet({ api: 'host_get', e: EVENT, k: KEY });
+      if (!res.ok) throw new Error(res.error);
+      renderData(res);
+    } catch (e) {
+      $('loadTitle').textContent = 'Não foi possível abrir';
+      $('loadDesc').textContent = e.message || 'Verifique o link e tente novamente.';
+    }
+  })();
+</script>
+</body>
+</html>
