@@ -252,15 +252,30 @@
     return r.json();
   }
 
-  function loadPhoto(id) {
-    if (cache.has(id)) return cache.get(id);
-    const p = apiGet({ api: 'honoree_photo', e: EVENT, t: TOKEN, id }).then(res => {
+  function loadPhoto(id, thumb) {
+    const key = (thumb ? 't_' : 'f_') + id;
+    if (cache.has(key)) return cache.get(key);
+    const params = { api: 'honoree_photo', e: EVENT, t: TOKEN, id };
+    if (thumb) params.thumb = '1';
+    const p = apiGet(params).then(res => {
       if (!res.ok) throw new Error(res.error);
       return `data:${res.mime};base64,${res.data}`;
     });
-    p.catch(() => cache.delete(id));
-    cache.set(id, p);
+    p.catch(() => cache.delete(key));
+    cache.set(key, p);
     return p;
+  }
+
+  // Fila com limite de 2 requisições simultâneas (evita estourar concorrência do Apps Script)
+  async function runQueue(tasks, concurrency) {
+    let cur = 0;
+    const workers = Array.from({ length: concurrency }, async () => {
+      while (cur < tasks.length) {
+        const i = cur++;
+        await tasks[i]();
+      }
+    });
+    await Promise.all(workers);
   }
 
   function openLightbox(i) {
@@ -268,7 +283,7 @@
     lbIdx = i;
     $('lbImg').removeAttribute('src');
     if (!$('lightbox').open) $('lightbox').showModal();
-    loadPhoto(photos[i].id).then(url => {
+    loadPhoto(photos[i].id, false).then(url => {
       if (lbIdx === i) $('lbImg').src = url;
     }).catch(() => {});
   }
@@ -287,7 +302,7 @@
     const grid = $('grid');
     grid.innerHTML = '';
     const batch = photos.slice(0, 16);
-    batch.forEach((p, i) => {
+    const tasks = batch.map((p, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tile';
@@ -296,7 +311,7 @@
       btn.onclick = () => openLightbox(i);
       grid.appendChild(btn);
 
-      loadPhoto(p.id).then(url => {
+      return () => loadPhoto(p.id, true).then(url => {
         const img = new Image();
         img.alt = 'Foto surpresa da festa';
         img.onload = () => {
@@ -308,6 +323,7 @@
         btn.appendChild(img);
       }).catch(() => {});
     });
+    runQueue(tasks, 2);
   }
 
   async function fetchRandom() {

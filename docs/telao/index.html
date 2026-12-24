@@ -472,6 +472,7 @@
       <button type="button" class="ctrl-btn" id="btnNext" title="Próxima (→)">▶</button>
       <button type="button" class="ctrl-btn" id="btnSpeed" title="Alterar tempo por foto">8s</button>
       <button type="button" class="ctrl-btn" id="btnQr" aria-pressed="true" title="Mostrar/Ocultar QR Code (Q)">QR</button>
+      <button type="button" class="ctrl-btn" id="btnPanic" aria-pressed="false" title="Ocultar foto imediatamente (B)">🛡️ Tela limpa</button>
       <button type="button" class="ctrl-btn" id="btnFs" title="Tela cheia (F)">⛶ Tela cheia</button>
     </div>
 
@@ -499,23 +500,27 @@
 <script>
   const API = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rtjwplyhMcydy1gcu5T_YJpySF_320Tk_DTjOjxjzkB0gwmvSOGsA/exec';
   const $ = id => document.getElementById(id);
-  const EVENT = (new URLSearchParams(location.search).get('e') || '').replace(/[^a-f0-9]/g, '');
+  const qs = new URLSearchParams(location.search);
+  const EVENT = (qs.get('e') || '').replace(/[^a-f0-9]/g, '');
+  const WALL_KEY = (qs.get('w') || '').replace(/[^a-zA-Z0-9_-]/g, '');
 
   const SPEEDS = [5000, 8000, 12000];
   let speedIdx = 1; // 8s padrão
   let paused = false;
   let showQr = true;
+  let panicMode = false;
 
   let photos = [];
   let knownIds = new Set();
   let priorityQueue = []; // fotos recém-chegadas furam a fila!
   let idx = 0;
   let slideTimer = null;
+  let pollTimer = null;
   let progressRaf = null;
   let lastQrUrl = '';
 
-  // Cache LRU limitado (evita consumo excessivo de RAM em festas longas)
-  const MAX_CACHE = 24;
+  // Cache LRU (40 itens para evitar re-download excessivo)
+  const MAX_CACHE = 40;
   const cache = new Map();
 
   function renderQr(canvas, text) {
@@ -558,7 +563,7 @@
       cache.set(id, val);
       return val;
     }
-    const p = getJson(`${API}?api=wallphoto&e=${EVENT}&id=${encodeURIComponent(id)}`).then(res => {
+    const p = getJson(`${API}?api=wallphoto&e=${EVENT}&w=${encodeURIComponent(WALL_KEY)}&id=${encodeURIComponent(id)}`).then(res => {
       if (!res.ok) throw new Error(res.error);
       return `data:${res.mime};base64,${res.data}`;
     });
@@ -674,7 +679,7 @@
     if (document.hidden && !initial) return;
     let info;
     try {
-      info = await getJson(`${API}?api=wall&e=${EVENT}`);
+      info = await getJson(`${API}?api=wall&e=${EVENT}&w=${encodeURIComponent(WALL_KEY)}`);
     } catch (e) {
       if (initial) {
         $('centerTitle').textContent = 'Sem conexão';
@@ -683,14 +688,18 @@
       return;
     }
     if (!info.ok) {
-      $('centerTitle').textContent = 'Festa não encontrada';
-      $('centerDesc').textContent = 'Confira o link do Telão no painel do organizador.';
+      $('wallUi').hidden = true;
+      $('centerScreen').hidden = false;
+      $('bigQrWrap').hidden = true;
+      $('centerHint').hidden = true;
+      $('centerTitle').textContent = info.expired ? 'Prazo encerrado' : 'Acesso restrito';
+      $('centerDesc').textContent = info.error || 'Abra o Telão usando o link oficial no Painel da festa.';
       return;
     }
 
     document.title = `Telão ao vivo · ${info.name}`;
     $('evTitle').textContent = info.name;
-    $('evSub').textContent = 'Telão ao vivo · Foto Festa';
+    $('evSub').textContent = 'Telão ao vivo · Foto Festa (naiffnet.github.io/photofesta/conheca)';
     $('liveStats').textContent = `${info.total} ${info.total === 1 ? 'foto' : 'fotos'} · ${info.guests} ${info.guests === 1 ? 'convidado' : 'convidados'}`;
     updateQrArea(info);
 
@@ -747,6 +756,19 @@
     $('btnQr').setAttribute('aria-pressed', String(showQr));
     $('qrCorner').hidden = !showQr;
   };
+  $('btnPanic').onclick = () => {
+    panicMode = !panicMode;
+    $('btnPanic').setAttribute('aria-pressed', String(panicMode));
+    $('photoFrame').hidden = panicMode;
+    $('backdrop').hidden = panicMode;
+    $('creditWho').textContent = panicMode ? '🛡️ Tela limpa ativa' : (photos[idx] ? '📸 ' + photos[idx].guest : '—');
+    if (panicMode) {
+      clearTimeout(slideTimer);
+      cancelAnimationFrame(progressRaf);
+    } else if (photos.length) {
+      nextPhoto();
+    }
+  };
   $('btnFs').onclick = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
@@ -760,6 +782,7 @@
     if (e.key === 'ArrowRight') nextPhoto();
     if (e.key === 'ArrowLeft') prevPhoto();
     if (e.key === 'q' || e.key === 'Q') $('btnQr').click();
+    if (e.key === 'b' || e.key === 'B') $('btnPanic').click();
     if (e.key === 'f' || e.key === 'F') $('btnFs').click();
   });
 
@@ -773,13 +796,19 @@
   ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
   wake();
 
+  // Polling recursivo seguro (nunca empilha chamadas simultâneas no Apps Script)
+  async function pollLoop(initial) {
+    await syncWall(initial);
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => pollLoop(false), 25000);
+  }
+
   // Inicialização
-  if (!EVENT) {
-    $('centerTitle').textContent = 'Link incompleto';
+  if (!EVENT || !WALL_KEY) {
+    $('centerTitle').textContent = 'Link do Telão incompleto';
     $('centerDesc').textContent = 'Abra o Telão ao vivo usando o botão "Telão" no painel do organizador.';
   } else {
-    syncWall(true);
-    setInterval(() => syncWall(false), 15000);
+    pollLoop(true);
   }
 </script>
 </body>

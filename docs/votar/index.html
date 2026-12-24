@@ -255,7 +255,7 @@
     const ol = $('rank');
     ol.hidden = false;
     ol.innerHTML = '';
-    info.ranking.forEach((r, i) => {
+    const tasks = info.ranking.map((r, i) => {
       const li = document.createElement('li');
       if (i === 0 && r.count) li.className = 'first';
       const full = Math.round(r.avg);
@@ -265,8 +265,22 @@
         ? '<div class="th"></div><div class="row"><span class="n">' + r.pos + 'º</span>' + score + '</div>'
         : '<span class="n">' + r.pos + 'º</span><div class="th"></div>' + score;
       ol.appendChild(li);
-      photo(r.id).then(url => { li.querySelector('.th').style.backgroundImage = 'url("' + url + '")'; }).catch(() => {});
+      return () => photo(r.id).then(url => { li.querySelector('.th').style.backgroundImage = 'url("' + url + '")'; }).catch(() => {});
     });
+    // Carrega no máximo 2 fotos por vez no ranking para proteger a concorrência
+    (async () => {
+      let cur = 0;
+      await Promise.all(Array.from({ length: 2 }, async () => {
+        while (cur < tasks.length) await tasks[cur++]();
+      }));
+    })();
+    if (!document.getElementById('plgFoot')) {
+      const p = document.createElement('p');
+      p.id = 'plgFoot';
+      p.style.cssText = 'margin:28px 0 0;font-size:.82rem;color:rgba(255,255,255,.65);';
+      p.innerHTML = 'Curtiu o jogo? <a href="../conheca/" style="color:var(--gold);text-underline-offset:3px;">Quer o Foto Festa grátis no seu evento? →</a>';
+      ol.after(p);
+    }
   }
 
   (async function start() {

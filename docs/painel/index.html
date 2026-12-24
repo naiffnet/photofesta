@@ -288,6 +288,51 @@
     .msg { min-height: 1.2em; margin: 10px 0 0; font-size: 0.88rem; font-weight: 600; }
     .msg.ok { color: var(--ok); }
     .msg.err { color: var(--err); }
+
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (min-width: 560px) {
+      .mod-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .mod-card {
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    .mod-card.is-hidden { opacity: 0.45; border-color: var(--err); }
+    .mod-card.is-approved { border-color: var(--lime); }
+    .mod-th {
+      aspect-ratio: 4 / 3;
+      background: #14141f center/cover no-repeat;
+    }
+    .mod-info {
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mod-info b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mod-acts { display: flex; gap: 6px; }
+    .mod-acts button {
+      flex: 1;
+      min-height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font: 700 0.72rem var(--sans);
+      cursor: pointer;
+    }
+    .mod-acts button.ok { background: var(--lime); color: #0b0b10; border-color: var(--lime); }
+    .mod-acts button.no { border-color: rgba(255, 138, 156, 0.55); color: var(--err); }
   </style>
 </head>
 <body>
@@ -308,6 +353,20 @@
   <div id="app" hidden>
     <h1 id="evTitle">Minha festa</h1>
     <p class="sub" id="evLimits">Gerencie os desafios, recompensas, telão, votação e links deste evento.</p>
+
+    <!-- Aceite de Termos do Organizador (exibido até o primeiro aceite) -->
+    <section class="card highlight" id="termsCard" hidden>
+      <h2>📋 Termos de uso do organizador</h2>
+      <p class="hint" style="margin-bottom:10px;">Antes de divulgar os links da festa, confirme ciência das regras de segurança e privacidade (LGPD):</p>
+      <ul style="margin:0 0 14px;padding-left:18px;font-size:0.84rem;color:#dcdceb;line-height:1.5;">
+        <li>Você é responsável por compartilhar o link apenas com convidados e pelo uso privado das fotos;</li>
+        <li>Em festas com menores de idade (infantis/15 anos), você assegura a autorização dos pais ou responsáveis (Art. 14 LGPD);</li>
+        <li>Você pode ativar a moderação prévia ou ocultar qualquer foto do Telão ao vivo a qualquer momento;</li>
+        <li>O álbum fica disponível por 7 dias (até 1.000 fotos) e depois é encerrado automaticamente.</li>
+      </ul>
+      <button type="button" class="btn btn-lime" id="acceptTermsBtn">Li e concordo — ativar painel</button>
+      <p class="msg" id="termsMsg"></p>
+    </section>
 
     <!-- 1. Perfil do Administrador da Festa -->
     <section class="card">
@@ -395,6 +454,22 @@
       </div>
     </section>
 
+    <!-- 4B. Moderação do Telão ao vivo -->
+    <section class="card">
+      <h2>🛡️ Moderação do Telão ao vivo</h2>
+      <p class="hint">Controle o que aparece na tela grande. Você pode exigir aprovação prévia (recomendado para eventos corporativos, 15 anos e infantis) ou ocultar qualquer foto em 1 clique.</p>
+      <div class="switch-row">
+        <div><b>Exigir minha aprovação antes do Telão</b><small>Quando ligado, só fotos aprovadas abaixo sobem no Telão</small></div>
+        <input type="checkbox" id="swModerate">
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" class="btn btn-ghost" id="loadModBtn">Carregar fotos recentes</button>
+        <span style="font-size:0.8rem;color:var(--muted);" id="modHint">Dica: no Telão, a tecla <b>B</b> ativa a tela limpa imediata.</span>
+      </div>
+      <p class="msg" id="modMsg"></p>
+      <div class="mod-grid" id="modGrid"></div>
+    </section>
+
     <!-- 5. Controle da Votação -->
     <section class="card" id="voteCard">
       <h2>🏆 Votação da melhor foto</h2>
@@ -433,6 +508,17 @@
   async function apiPost(body) {
     const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
     return r.json();
+  }
+
+  async function runQueue(tasks, concurrency) {
+    let cur = 0;
+    const workers = Array.from({ length: concurrency }, async () => {
+      while (cur < tasks.length) {
+        const i = cur++;
+        await tasks[i]();
+      }
+    });
+    await Promise.all(workers);
   }
 
   function addChallengeRow(c) {
@@ -501,6 +587,8 @@
     $('toggleActiveBtn').textContent = ev.active ? 'Encerrar envios' : 'Reabrir envios';
 
     syncRoleUi(ev.adminRole);
+    $('termsCard').hidden = !!ev.termsAcceptedAt;
+    $('swModerate').checked = !!ev.moderateWall;
 
     $('honoreeLink').value = ev.honoreeLink;
     $('openHonoree').href = ev.honoreeLink;
@@ -542,7 +630,7 @@
     $('vEnd').hidden = v.status === 'closed' || v.status === 'off';
     const ol = $('vRank');
     ol.innerHTML = '';
-    (v.ranking || []).forEach(r => {
+    const rankTasks = (v.ranking || []).map(r => {
       const li = document.createElement('li');
       const th = document.createElement('div');
       th.className = 'th';
@@ -552,10 +640,11 @@
       info.innerHTML = `<b>${r.guest}</b><span>${r.count ? r.avg.toFixed(1).replace('.', ',') + ' ★ · ' + r.count + ' voto(s)' : 'sem votos ainda'}</span>`;
       li.appendChild(info);
       ol.appendChild(li);
-      apiGet({ api: 'host_votephoto', e: EVENT, k: KEY, id: r.id }).then(p => {
+      return () => apiGet({ api: 'host_votephoto', e: EVENT, k: KEY, id: r.id }).then(p => {
         if (p.ok) th.style.backgroundImage = `url("data:${p.mime};base64,${p.data}")`;
       }).catch(() => {});
     });
+    runQueue(rankTasks, 2);
   }
 
   async function switchRole(role) {
@@ -650,6 +739,91 @@
       setMsg($('vMsg'), e.message || 'Erro na votação.', 'err');
     }
   }
+  $('acceptTermsBtn').onclick = async () => {
+    $('acceptTermsBtn').disabled = true;
+    setMsg($('termsMsg'), 'Registrando aceite…');
+    try {
+      const res = await apiPost({ action: 'host_accept_terms', event: EVENT, key: KEY });
+      if (!res.ok) throw new Error(res.error);
+      currentEv.termsAcceptedAt = res.termsAcceptedAt;
+      $('termsCard').hidden = true;
+    } catch (e) {
+      setMsg($('termsMsg'), e.message || 'Erro ao salvar aceite.', 'err');
+      $('acceptTermsBtn').disabled = false;
+    }
+  };
+
+  $('swModerate').onchange = async () => {
+    const val = $('swModerate').checked;
+    setMsg($('modMsg'), val ? 'Ativando aprovação prévia…' : 'Desativando aprovação prévia…');
+    try {
+      const res = await apiPost({ action: 'host_update', event: EVENT, key: KEY, moderateWall: val });
+      if (!res.ok) throw new Error(res.error);
+      currentEv = res.event;
+      setMsg($('modMsg'), val ? 'Aprovação prévia ativada! Só fotos aprovadas sobem no Telão.' : 'Aprovação prévia desligada.', 'ok');
+    } catch (e) {
+      $('swModerate').checked = !val;
+      setMsg($('modMsg'), e.message || 'Erro.', 'err');
+    }
+  };
+
+  $('loadModBtn').onclick = async () => {
+    $('loadModBtn').disabled = true;
+    setMsg($('modMsg'), 'Carregando fotos recentes…');
+    const grid = $('modGrid');
+    grid.innerHTML = '';
+    try {
+      const res = await apiGet({ api: 'host_wall', e: EVENT, k: KEY });
+      if (!res.ok) throw new Error(res.error);
+      if (!res.photos.length) {
+        setMsg($('modMsg'), 'Nenhuma foto enviada ainda.');
+        return;
+      }
+      setMsg($('modMsg'), `${res.photos.length} foto(s) recente(s) carregada(s).`, 'ok');
+      const tasks = res.photos.map(p => {
+        const card = document.createElement('div');
+        card.className = 'mod-card' + (p.hidden ? ' is-hidden' : p.approved ? ' is-approved' : '');
+        const th = document.createElement('div');
+        th.className = 'mod-th';
+        const info = document.createElement('div');
+        info.className = 'mod-info';
+        const b = document.createElement('b');
+        b.textContent = p.guest;
+        const acts = document.createElement('div');
+        acts.className = 'mod-acts';
+        const btnApp = document.createElement('button');
+        btnApp.type = 'button'; btnApp.className = 'ok'; btnApp.textContent = p.approved ? 'Aprovada ✓' : 'Aprovar';
+        const btnHide = document.createElement('button');
+        btnHide.type = 'button'; btnHide.className = 'no'; btnHide.textContent = p.hidden ? 'Mostrar' : 'Ocultar';
+        btnApp.onclick = async () => {
+          btnApp.disabled = true;
+          const r = await apiPost({ action: 'host_moderate', event: EVENT, key: KEY, fileId: p.id, mode: 'approve' });
+          btnApp.disabled = false;
+          if (r.ok) { p.approved = true; p.hidden = false; card.className = 'mod-card is-approved'; btnApp.textContent = 'Aprovada ✓'; btnHide.textContent = 'Ocultar'; }
+        };
+        btnHide.onclick = async () => {
+          btnHide.disabled = true;
+          const mode = p.hidden ? 'unhide' : 'hide';
+          const r = await apiPost({ action: 'host_moderate', event: EVENT, key: KEY, fileId: p.id, mode });
+          btnHide.disabled = false;
+          if (r.ok) { p.hidden = mode === 'hide'; if (p.hidden) p.approved = false; card.className = 'mod-card' + (p.hidden ? ' is-hidden' : ''); btnHide.textContent = p.hidden ? 'Mostrar' : 'Ocultar'; btnApp.textContent = 'Aprovar'; }
+        };
+        acts.append(btnApp, btnHide);
+        info.append(b, acts);
+        card.append(th, info);
+        grid.appendChild(card);
+        return () => apiGet({ api: 'host_thumb', e: EVENT, k: KEY, id: p.id }).then(img => {
+          if (img.ok) th.style.backgroundImage = `url("data:${img.mime};base64,${img.data}")`;
+        }).catch(() => {});
+      });
+      runQueue(tasks, 2);
+    } catch (e) {
+      setMsg($('modMsg'), e.message || 'Erro ao carregar fotos.', 'err');
+    } finally {
+      $('loadModBtn').disabled = false;
+    }
+  };
+
   $('vStart').onclick = () => doVote('start');
   $('vEnd').onclick = () => doVote('end');
 

@@ -70,7 +70,7 @@ function doGet(e) {
   if (
     p.api === 'candidates' || p.api === 'photo' || p.api === 'mine' || p.api === 'thumb' ||
     p.api === 'wall' || p.api === 'wallphoto' ||
-    p.api === 'host_get' || p.api === 'host_votephoto' ||
+    p.api === 'host_get' || p.api === 'host_votephoto' || p.api === 'host_wall' || p.api === 'host_thumb' ||
     p.api === 'honoree_photos' || p.api === 'honoree_photo'
   ) {
     try {
@@ -78,12 +78,14 @@ function doGet(e) {
       if (!info) throw new Error('Festa não encontrada.');
       if (p.api === 'mine') return json_(myPhotos_(p.e, info, p.f));
       if (p.api === 'thumb') return json_(myThumb_(info, p.f, p.id));
-      if (p.api === 'wall') return json_(wallList_(p.e, info));
-      if (p.api === 'wallphoto') return json_(wallPhoto_(info, p.id));
+      if (p.api === 'wall') return json_(wallList_(p.e, info, p.w));
+      if (p.api === 'wallphoto') return json_(wallPhoto_(info, p.id, p.w, p.thumb === '1'));
       if (p.api === 'host_get') return json_(hostGet_(p.e, info, p.k));
       if (p.api === 'host_votephoto') return json_(hostVotePhoto_(p.e, info, p.k, p.id));
+      if (p.api === 'host_wall') return json_(hostWall_(p.e, info, p.k));
+      if (p.api === 'host_thumb') return json_(hostThumb_(p.e, info, p.k, p.id));
       if (p.api === 'honoree_photos') return json_(honoreePhotos_(info, p.t));
-      if (p.api === 'honoree_photo') return json_(honoreePhoto_(info, p.t, p.id));
+      if (p.api === 'honoree_photo') return json_(honoreePhoto_(info, p.t, p.id, p.thumb === '1'));
       return json_(p.api === 'photo'
         ? votePhoto_(p.e, info, p.id)
         : listCandidates_(p.e, info, p.f, p.v));
@@ -136,6 +138,8 @@ function doPost(e) {
     if (body.action === 'delete') return json_(deletePhoto_(body));
     if (body.action === 'host_update') return json_(hostUpdate_(body));
     if (body.action === 'host_voting') return json_(hostVoting_(body));
+    if (body.action === 'host_moderate') return json_(hostModerate_(body));
+    if (body.action === 'host_accept_terms') return json_(hostAcceptTerms_(body));
     throw new Error('Ação inválida.');
   } catch (err) {
     return json_({ ok: false, error: (err && err.message) || 'Erro ao enviar.' });
@@ -187,26 +191,40 @@ function uploadPhoto(payload) {
 
   const folder = getGuestFolder_(ev, payload.folderId, String(payload.guest || '').trim());
 
-  // Garante atomicamente o limite de fotos da festa antes de gravar
+  // Reserva slot atomicamente (~50ms) e faz o upload para o Drive FORA do lock (alta vazão)
   let photoCount = ev.photoCount || 0;
-  const maxPhotos = ev.maxPhotos || DEFAULT_MAX_PHOTOS;
+  let maxPhotos = ev.maxPhotos || DEFAULT_MAX_PHOTOS;
   if (!isSelfie) {
     const lock = LockService.getScriptLock();
-    lock.waitLock(15000);
+    lock.waitLock(10000);
     try {
       const fresh = getEvent_(payload.event) || ev;
       ensureLimits_(payload.event, fresh);
       const cur = fresh.photoCount || 0;
-      const max = fresh.maxPhotos || DEFAULT_MAX_PHOTOS;
+      maxPhotos = fresh.maxPhotos || DEFAULT_MAX_PHOTOS;
       if (isExpired_(fresh)) throw new Error('O prazo de 7 dias deste álbum foi encerrado.');
-      if (cur >= max) throw new Error('Esta festa atingiu o limite de ' + max + ' fotos.');
-      const file = folder.createFile(Utilities.newBlob(bytes, mimeType, name));
+      if (cur >= maxPhotos) throw new Error('Esta festa atingiu o limite de ' + maxPhotos + ' fotos.');
       fresh.photoCount = cur + 1;
       saveEvent_(payload.event, fresh);
       photoCount = fresh.photoCount;
-      return { ok: true, folderId: folder.getId(), fileId: file.getId(), challenge: challenge ? challenge.id : null, photoCount: photoCount, maxPhotos: max };
     } finally {
       lock.releaseLock();
+    }
+    try {
+      const file = folder.createFile(Utilities.newBlob(bytes, mimeType, name));
+      clearWallCache_(payload.event);
+      return { ok: true, folderId: folder.getId(), fileId: file.getId(), challenge: challenge ? challenge.id : null, photoCount: photoCount, maxPhotos: maxPhotos };
+    } catch (err) {
+      const rbLock = LockService.getScriptLock();
+      try {
+        rbLock.waitLock(5000);
+        const fresh = getEvent_(payload.event);
+        if (fresh && typeof fresh.photoCount === 'number' && fresh.photoCount > 0) {
+          fresh.photoCount--;
+          saveEvent_(payload.event, fresh);
+        }
+      } catch (_) {} finally { try { rbLock.releaseLock(); } catch (_) {} }
+      throw err;
     }
   }
 
@@ -407,165 +425,6 @@ function myThumb_(ev, folderId, fileId) {
   return { ok: true, mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) };
 }
 
-// ---------------------------------------------------------------- painel da festa e ambiente do aniversariante
-
-function ensureKeys_(id, ev) {
-  let dirty = false;
-  if (!ev.hostKey) { ev.hostKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
-  if (!ev.honoreeKey) { ev.honoreeKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
-  if (ev.adminRole !== 'producer' && ev.adminRole !== 'host') { ev.adminRole = 'host'; dirty = true; }
-  if (dirty) saveEvent_(id, ev);
-  return ev;
-}
-
-function checkHostKey_(id, ev, key) {
-  ensureKeys_(id, ev);
-  if (!key || !timingSafeEqual_(ev.hostKey, String(key))) {
-    Utilities.sleep(600);
-    throw new Error('Link de acesso ao painel da festa inválido.');
-  }
-}
-
-function hostGet_(id, ev, key) {
-  checkHostKey_(id, ev, key);
-  const pub = publicEvent_(id, ev);
-  const data = readVotes_(ev).data;
-  const names = {};
-  const ranking = ranking_(data).map((r, i) => {
-    if (!(r.owner in names)) {
-      try { names[r.owner] = DriveApp.getFolderById(r.owner).getName(); } catch (_) { names[r.owner] = '—'; }
-    }
-    return { id: r.id, pos: i + 1, avg: r.avg, count: r.count, guest: names[r.owner] };
-  });
-  return {
-    ok: true,
-    event: pub,
-    voting: {
-      status: votingStatus_(ev),
-      voters: Object.keys(data.votes || {}).length,
-      ranking: ranking,
-    },
-  };
-}
-
-function hostVotePhoto_(id, ev, key, copyId) {
-  checkHostKey_(id, ev, key);
-  return votePhoto_(id, ev, copyId, true);
-}
-
-function hostUpdate_(body) {
-  const id = String(body.event || '');
-  const ev = getEvent_(id);
-  if (!ev) throw new Error('Festa não encontrada.');
-  checkHostKey_(id, ev, body.key);
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const fresh = getEvent_(id);
-    if (!fresh) throw new Error('Festa não encontrada.');
-    if (typeof body.active === 'boolean') fresh.active = body.active;
-    if (body.cfg) {
-      const cfg = body.cfg;
-      const name = String(cfg.name || fresh.name || '').trim().slice(0, 80);
-      if (name.length < 3) throw new Error('Escreva o nome da festa (mínimo 3 letras).');
-      const clean = cleanConfig_(cfg);
-      if (name !== fresh.name) {
-        try { DriveApp.getFolderById(fresh.folderId).setName(name); } catch (_) {}
-      }
-      // Limite de fotos e data de expiração só podem ser alterados pelo Administrador Geral
-      const keepMax = fresh.maxPhotos || DEFAULT_MAX_PHOTOS;
-      const keepExp = fresh.expiresAt || defaultExpiresAt_(fresh.created, fresh.endsAt);
-      Object.assign(fresh, clean, { name: name, maxPhotos: keepMax, expiresAt: keepExp });
-    } else if (body.adminRole === 'producer' || body.adminRole === 'host') {
-      fresh.adminRole = body.adminRole;
-    }
-    ensureKeys_(id, fresh);
-    saveEvent_(id, fresh);
-    return hostGet_(id, fresh, fresh.hostKey);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function hostVoting_(body) {
-  const id = String(body.event || '');
-  const ev = getEvent_(id);
-  if (!ev) throw new Error('Festa não encontrada.');
-  checkHostKey_(id, ev, body.key);
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const fresh = getEvent_(id);
-    if (body.mode === 'start') {
-      const pick = Math.max(1, Math.min(60, parseInt(body.minutes, 10) || fresh.votingPick || 1));
-      fresh.features = Object.assign({}, eventFeatures_(fresh), { voting: true });
-      fresh.votingPick = pick;
-      fresh.votingStart = new Date(Date.now() + pick * 60000).toISOString();
-      if (fresh.votingEnd && Date.parse(fresh.votingEnd) <= Date.parse(fresh.votingStart)) fresh.votingEnd = '';
-    } else if (body.mode === 'end') {
-      const now = Date.now();
-      if (!fresh.votingStart || Date.parse(fresh.votingStart) > now) fresh.votingStart = new Date(now - 1000).toISOString();
-      fresh.votingEnd = new Date(now).toISOString();
-    } else {
-      throw new Error('Ação de votação inválida.');
-    }
-    saveEvent_(id, fresh);
-    return hostGet_(id, fresh, fresh.hostKey);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/** Ambiente do Aniversariante (somente quando adminRole === 'producer'): fotos aleatórias SEM identificação. */
-function honoreePhotos_(ev, token) {
-  if (isExpired_(ev)) {
-    return { ok: false, expired: true, name: ev.name, error: 'O prazo de 7 dias desta festa foi encerrado.' };
-  }
-  if (ev.adminRole !== 'producer') {
-    return { ok: false, disabled: true, name: ev.name, error: 'Este ambiente só fica ativo quando a festa é administrada pelo produtor.' };
-  }
-  if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
-    Utilities.sleep(600);
-    throw new Error('Link do ambiente do aniversariante inválido.');
-  }
-  const eventFolder = DriveApp.getFolderById(ev.folderId);
-  const ids = [];
-  const folders = eventFolder.getFolders();
-  while (folders.hasNext()) {
-    const gf = folders.next();
-    if (gf.isTrashed() || gf.getName() === VOTE_FOLDER) continue;
-    const files = gf.getFiles();
-    while (files.hasNext()) {
-      const f = files.next();
-      const fname = f.getName();
-      if (f.isTrashed() || fname.indexOf('00_SELFIE') === 0 || !/^image\//.test(f.getMimeType())) continue;
-      ids.push(f.getId());
-    }
-  }
-  // Embaralha aleatoriamente (Fisher-Yates) e não envia NENHUM dado de autoria
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
-  }
-  return {
-    ok: true,
-    name: ev.name,
-    total: ids.length,
-    photos: ids.slice(0, 60).map(fid => ({ id: fid })),
-  };
-}
-
-function honoreePhoto_(ev, token, fileId) {
-  if (ev.adminRole !== 'producer') throw new Error('Ambiente do aniversariante desativado.');
-  if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
-    Utilities.sleep(600);
-    throw new Error('Acesso inválido.');
-  }
-  return wallPhoto_(ev, fileId);
-}
-
 function readVotes_(ev) {
   if (ev.voteFileId) {
     try {
@@ -746,9 +605,19 @@ function getVotePhoto(senha, id, copyId) {
 
 // ---------------------------------------------------------------- telão ao vivo
 
-/** Lista as fotos da festa (sem selfies de entrada) para o Telão ao vivo. */
-function wallList_(id, ev) {
-  if (isExpired_(ev)) return { ok: false, expired: true, error: 'O prazo de 7 dias desta festa foi encerrado.' };
+function clearWallCache_(id) {
+  try { CacheService.getScriptCache().remove('wall_' + id); } catch (_) {}
+}
+
+function checkWallKey_(id, ev, wallKey) {
+  ensureKeys_(id, ev);
+  if (!wallKey || !timingSafeEqual_(ev.wallKey, String(wallKey))) {
+    Utilities.sleep(500);
+    throw new Error('Link do Telão inválido. Abra pelo Painel da festa.');
+  }
+}
+
+function scanEventPhotos_(ev) {
   const eventFolder = DriveApp.getFolderById(ev.folderId);
   const challenges = eventConfig_(ev).challenges || [];
   const chBySlug = {};
@@ -783,25 +652,58 @@ function wallList_(id, ev) {
     }
     if (count > 0) guestsWithPhotos++;
   }
-
   photos.sort((a, b) => (a.at < b.at ? 1 : -1));
+  return { photos: photos, guests: guestsWithPhotos };
+}
+
+/** Lista as fotos da festa para o Telão ao vivo (exige wallKey + respeita moderação + cache 15s). */
+function wallList_(id, ev, wallKey) {
+  checkWallKey_(id, ev, wallKey);
+  if (isExpired_(ev)) return { ok: false, expired: true, error: 'O prazo de 7 dias desta festa foi encerrado.' };
+
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get('wall_' + id);
+  if (cached) {
+    try { return JSON.parse(cached); } catch (_) {}
+  }
+
+  const scan = scanEventPhotos_(ev);
+  const hidden = {};
+  (ev.hiddenPhotos || []).forEach(fid => { hidden[fid] = true; });
+  const approved = {};
+  (ev.approvedPhotos || []).forEach(fid => { approved[fid] = true; });
+  const mod = !!ev.moderateWall;
+
+  const visible = scan.photos.filter(p => !hidden[p.id] && (!mod || approved[p.id]));
   const site = getSiteUrl_();
   const base = site + (/\/$/.test(site) ? '' : '/');
-  return {
+  const out = {
     ok: true,
     name: ev.name,
     status: eventStatus_(ev),
     votingStatus: votingStatus_(ev),
+    moderateWall: mod,
     guestLink: eventLink_(site, id),
     voteLink: eventLink_(base + 'votar/', id),
-    total: photos.length,
-    guests: guestsWithPhotos,
-    photos: photos.slice(0, 300),
+    total: visible.length,
+    guests: scan.guests,
+    photos: visible.slice(0, 300),
   };
+  try {
+    const raw = JSON.stringify(out);
+    if (raw.length < 90000) cache.put('wall_' + id, raw, 15);
+  } catch (_) {}
+  return out;
 }
 
-/** Entrega uma foto da festa para o Telão ao vivo (validando que pertence à festa e não é selfie). */
-function wallPhoto_(ev, fileId) {
+/** Entrega uma foto da festa para o Telão ao vivo (valida wallKey e pertencimento). */
+function wallPhoto_(ev, fileId, wallKey, preferThumb, skipKeyCheck) {
+  if (!skipKeyCheck) {
+    if (!wallKey || !ev.wallKey || !timingSafeEqual_(ev.wallKey, String(wallKey))) {
+      Utilities.sleep(500);
+      throw new Error('Acesso negado ao Telão.');
+    }
+  }
   fileId = String(fileId || '');
   if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId)) throw new Error('Foto inválida.');
   const file = DriveApp.getFileById(fileId);
@@ -820,11 +722,16 @@ function wallPhoto_(ev, fileId) {
   if (!belongs) throw new Error('Foto não encontrada nesta festa.');
 
   let blob = null;
-  if (file.getSize() <= 6 * 1024 * 1024) {
-    blob = file.getBlob();
-  } else {
+  if (preferThumb) {
     try { blob = file.getThumbnail(); } catch (_) {}
-    if (!blob) blob = file.getBlob();
+  }
+  if (!blob) {
+    if (file.getSize() <= 6 * 1024 * 1024) {
+      blob = file.getBlob();
+    } else {
+      try { blob = file.getThumbnail(); } catch (_) {}
+      if (!blob) blob = file.getBlob();
+    }
   }
   return { ok: true, mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) };
 }
@@ -835,6 +742,7 @@ function ensureKeys_(id, ev) {
   let dirty = false;
   if (!ev.hostKey) { ev.hostKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
   if (!ev.honoreeKey) { ev.honoreeKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
+  if (!ev.wallKey) { ev.wallKey = Utilities.getUuid().replace(/-/g, '').slice(0, 16); dirty = true; }
   if (ev.adminRole !== 'producer' && ev.adminRole !== 'host') { ev.adminRole = 'host'; dirty = true; }
   if (dirty) saveEvent_(id, ev);
   return ev;
@@ -875,6 +783,79 @@ function hostVotePhoto_(id, ev, key, copyId) {
   return votePhoto_(id, ev, copyId, true);
 }
 
+/** Painel da festa: lista fotos recentes para moderação do Telão. */
+function hostWall_(id, ev, key) {
+  checkHostKey_(id, ev, key);
+  const scan = scanEventPhotos_(ev);
+  const hidden = {};
+  (ev.hiddenPhotos || []).forEach(fid => { hidden[fid] = true; });
+  const approved = {};
+  (ev.approvedPhotos || []).forEach(fid => { approved[fid] = true; });
+  return {
+    ok: true,
+    moderateWall: !!ev.moderateWall,
+    photos: scan.photos.slice(0, 48).map(p => ({
+      id: p.id,
+      guest: p.guest,
+      challenge: p.challenge,
+      at: p.at,
+      hidden: !!hidden[p.id],
+      approved: !!approved[p.id],
+    })),
+  };
+}
+
+function hostThumb_(id, ev, key, fileId) {
+  checkHostKey_(id, ev, key);
+  return wallPhoto_(ev, fileId, '', true, true);
+}
+
+function hostModerate_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+  const fileId = String(body.fileId || '');
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId)) throw new Error('Foto inválida.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    const hidden = (fresh.hiddenPhotos || []).filter(x => x !== fileId);
+    const approved = (fresh.approvedPhotos || []).filter(x => x !== fileId);
+    if (body.mode === 'hide') {
+      hidden.push(fileId);
+    } else if (body.mode === 'approve') {
+      approved.push(fileId);
+    }
+    fresh.hiddenPhotos = hidden.slice(-200);
+    fresh.approvedPhotos = approved.slice(-200);
+    saveEvent_(id, fresh);
+    clearWallCache_(id);
+    return { ok: true, hidden: body.mode === 'hide', approved: body.mode === 'approve' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function hostAcceptTerms_(body) {
+  const id = String(body.event || '');
+  const ev = getEvent_(id);
+  if (!ev) throw new Error('Festa não encontrada.');
+  checkHostKey_(id, ev, body.key);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fresh = getEvent_(id);
+    fresh.termsAcceptedAt = new Date().toISOString();
+    saveEvent_(id, fresh);
+    return { ok: true, termsAcceptedAt: fresh.termsAcceptedAt };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function hostUpdate_(body) {
   const id = String(body.event || '');
   const ev = getEvent_(id);
@@ -887,6 +868,7 @@ function hostUpdate_(body) {
     const fresh = getEvent_(id);
     if (!fresh) throw new Error('Festa não encontrada.');
     if (typeof body.active === 'boolean') fresh.active = body.active;
+    if (typeof body.moderateWall === 'boolean') { fresh.moderateWall = body.moderateWall; clearWallCache_(id); }
     if (body.cfg) {
       const cfg = body.cfg;
       const name = String(cfg.name || fresh.name || '').trim().slice(0, 80);
@@ -979,13 +961,13 @@ function honoreePhotos_(ev, token) {
   };
 }
 
-function honoreePhoto_(ev, token, fileId) {
+function honoreePhoto_(ev, token, fileId, preferThumb) {
   if (ev.adminRole !== 'producer') throw new Error('Ambiente do aniversariante desativado.');
   if (!token || !ev.honoreeKey || !timingSafeEqual_(ev.honoreeKey, String(token))) {
     Utilities.sleep(600);
     throw new Error('Acesso inválido.');
   }
-  return wallPhoto_(ev, fileId);
+  return wallPhoto_(ev, fileId, '', !!preferThumb, true);
 }
 
 // ---------------------------------------------------------------- administração
@@ -1231,10 +1213,11 @@ function isExpired_(ev) {
   return !!(ev.expiresAt && Date.now() > Date.parse(ev.expiresAt));
 }
 
-function defaultExpiresAt_(createdIso, endsAtIso) {
-  const baseMs = endsAtIso && !isNaN(Date.parse(endsAtIso))
-    ? Date.parse(endsAtIso)
-    : (createdIso && !isNaN(Date.parse(createdIso)) ? Date.parse(createdIso) : Date.now());
+function defaultExpiresAt_(createdIso, endsAtIso, startsAtIso) {
+  const pick = (endsAtIso && !isNaN(Date.parse(endsAtIso))) ? endsAtIso
+    : (startsAtIso && !isNaN(Date.parse(startsAtIso))) ? startsAtIso
+      : createdIso;
+  const baseMs = pick && !isNaN(Date.parse(pick)) ? Date.parse(pick) : Date.now();
   return new Date(baseMs + DEFAULT_RETENTION_DAYS * 86400000).toISOString();
 }
 
@@ -1259,7 +1242,7 @@ function countEventPhotos_(ev) {
 function ensureLimits_(id, ev) {
   let dirty = false;
   if (!(ev.maxPhotos >= 1)) { ev.maxPhotos = DEFAULT_MAX_PHOTOS; dirty = true; }
-  if (!ev.expiresAt) { ev.expiresAt = defaultExpiresAt_(ev.created, ev.endsAt); dirty = true; }
+  if (!ev.expiresAt) { ev.expiresAt = defaultExpiresAt_(ev.created, ev.endsAt, ev.startsAt); dirty = true; }
   if (typeof ev.photoCount !== 'number') { ev.photoCount = countEventPhotos_(ev); dirty = true; }
   if (dirty && id) saveEvent_(id, ev);
   return ev;
@@ -1288,6 +1271,8 @@ function limparFestasExpiradas() {
       } catch (_) {}
       saveEvent_(id, ev);
       cleaned++;
+    } else if (ev.expiredHandled && ev.expiredAt && Date.now() - Date.parse(ev.expiredAt) > 35 * 86400000) {
+      props.deleteProperty(k);
     }
   });
   Logger.log('limparFestasExpiradas: ' + cleaned + ' festa(s) encerrada(s).');
@@ -1533,6 +1518,8 @@ function publicEvent_(id, ev, baseUrl) {
     photoCount: ev.photoCount || 0,
     expiresAt: ev.expiresAt || '',
     expired: isExpired_(ev),
+    moderateWall: !!ev.moderateWall,
+    termsAcceptedAt: ev.termsAcceptedAt || '',
     features: cfg.features,
     selfieText: cfg.selfieText,
     startsAt: cfg.startsAt,
@@ -1548,7 +1535,7 @@ function publicEvent_(id, ev, baseUrl) {
     created: ev.created,
     link: eventLink_(url, id),
     voteLink: eventLink_(base + 'votar/', id),
-    screenLink: eventLink_(base + 'telao/', id),
+    screenLink: base + 'telao/?e=' + id + '&w=' + ev.wallKey,
     hostPanelLink: base + 'painel/?e=' + id + '&k=' + ev.hostKey,
     honoreeLink: base + 'aniversariante/?e=' + id + '&t=' + ev.honoreeKey,
     folderUrl: 'https://drive.google.com/drive/folders/' + ev.folderId,
