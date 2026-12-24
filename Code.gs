@@ -23,6 +23,8 @@ const DEFAULT_APP_URL = 'https://script.google.com/macros/s/AKfycbxcByXi0IIXT2rt
 const DEFAULT_SITE_URL = 'https://naiffnet.github.io/photofesta/';
 const SELFIE_PADRAO = 'Para sabermos quem tirou as fotos.';
 const MAX_BYTES = 25 * 1024 * 1024;
+const DEFAULT_MAX_PHOTOS = 1000;
+const DEFAULT_RETENTION_DAYS = 7;
 
 // ---------------------------------------------------------------- páginas
 
@@ -43,12 +45,17 @@ function doGet(e) {
   if (p.api === 'event') {
     const info = p.e ? getEvent_(p.e) : null;
     if (!info) return json_({ ok: false, error: 'Festa não encontrada.' });
+    ensureLimits_(p.e, info);
     const cfg = liveConfig_(info);
+    const st = eventStatus_(info);
     return json_({
       ok: true,
       name: info.name,
-      status: eventStatus_(info),
-      active: eventStatus_(info) === 'open', // versão anterior do site lê este campo
+      status: st,
+      active: st === 'open', // versão anterior do site lê este campo
+      maxPhotos: info.maxPhotos || DEFAULT_MAX_PHOTOS,
+      photoCount: info.photoCount || 0,
+      expiresAt: info.expiresAt || '',
       selfie: cfg.selfie,
       selfieText: cfg.selfieText,
       startsAt: cfg.startsAt,
@@ -149,9 +156,17 @@ function uploadPhoto(payload) {
   if (!payload) throw new Error('Foto vazia.');
   const ev = getEvent_(payload.event);
   if (!ev) throw new Error('Código da festa inválido. Leia o QR Code de novo.');
+  ensureLimits_(payload.event, ev);
+  const isSelfie = payload.kind === 'selfie';
   const status = eventStatus_(ev);
+  if (status === 'expired') throw new Error('O prazo de 7 dias deste álbum foi encerrado.');
   if (status === 'soon') throw new Error('O envio de fotos ainda não começou.');
-  if (status !== 'open') throw new Error('O envio de fotos desta festa foi encerrado.');
+  if (status === 'full' && !isSelfie) {
+    throw new Error('Esta festa atingiu o limite de ' + (ev.maxPhotos || DEFAULT_MAX_PHOTOS) + ' fotos.');
+  }
+  if (status !== 'open' && !(status === 'full' && isSelfie)) {
+    throw new Error('O envio de fotos desta festa foi encerrado.');
+  }
   if (!payload.data) throw new Error('Foto vazia.');
 
   const mimeType = String(payload.mimeType || '');
@@ -160,7 +175,6 @@ function uploadPhoto(payload) {
   const bytes = Utilities.base64Decode(payload.data);
   if (bytes.length > MAX_BYTES) throw new Error('Foto grande demais.');
 
-  const isSelfie = payload.kind === 'selfie';
   const guest = sanitize_(payload.guest) || 'convidado';
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm-ss');
   const rand = Math.random().toString(36).slice(2, 6);
@@ -172,8 +186,32 @@ function uploadPhoto(payload) {
     '_' + rand + '.' + extension_(mimeType);
 
   const folder = getGuestFolder_(ev, payload.folderId, String(payload.guest || '').trim());
+
+  // Garante atomicamente o limite de fotos da festa antes de gravar
+  let photoCount = ev.photoCount || 0;
+  const maxPhotos = ev.maxPhotos || DEFAULT_MAX_PHOTOS;
+  if (!isSelfie) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      const fresh = getEvent_(payload.event) || ev;
+      ensureLimits_(payload.event, fresh);
+      const cur = fresh.photoCount || 0;
+      const max = fresh.maxPhotos || DEFAULT_MAX_PHOTOS;
+      if (isExpired_(fresh)) throw new Error('O prazo de 7 dias deste álbum foi encerrado.');
+      if (cur >= max) throw new Error('Esta festa atingiu o limite de ' + max + ' fotos.');
+      const file = folder.createFile(Utilities.newBlob(bytes, mimeType, name));
+      fresh.photoCount = cur + 1;
+      saveEvent_(payload.event, fresh);
+      photoCount = fresh.photoCount;
+      return { ok: true, folderId: folder.getId(), fileId: file.getId(), challenge: challenge ? challenge.id : null, photoCount: photoCount, maxPhotos: max };
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
   const file = folder.createFile(Utilities.newBlob(bytes, mimeType, name));
-  return { ok: true, folderId: folder.getId(), fileId: file.getId(), challenge: challenge ? challenge.id : null };
+  return { ok: true, folderId: folder.getId(), fileId: file.getId(), challenge: null, photoCount: photoCount, maxPhotos: maxPhotos };
 }
 
 /**
@@ -312,7 +350,20 @@ function deletePhoto_(body) {
   if (!isInFolder_(file, folderId) || file.getName().indexOf('00_SELFIE') === 0) {
     throw new Error('Só dá para excluir uma foto que você enviou.');
   }
-  if (!file.isTrashed()) file.setTrashed(true);
+  if (!file.isTrashed()) {
+    file.setTrashed(true);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const fresh = getEvent_(body.event);
+      if (fresh && typeof fresh.photoCount === 'number' && fresh.photoCount > 0) {
+        fresh.photoCount = fresh.photoCount - 1;
+        saveEvent_(body.event, fresh);
+      }
+    } finally {
+      lock.releaseLock();
+    }
+  }
 
   const cand = (readVotes_(ev).data.candidates || {})[folderId];
   if (cand && cand.orig === fileId) {
@@ -422,7 +473,10 @@ function hostUpdate_(body) {
       if (name !== fresh.name) {
         try { DriveApp.getFolderById(fresh.folderId).setName(name); } catch (_) {}
       }
-      Object.assign(fresh, clean, { name: name });
+      // Limite de fotos e data de expiração só podem ser alterados pelo Administrador Geral
+      const keepMax = fresh.maxPhotos || DEFAULT_MAX_PHOTOS;
+      const keepExp = fresh.expiresAt || defaultExpiresAt_(fresh.created, fresh.endsAt);
+      Object.assign(fresh, clean, { name: name, maxPhotos: keepMax, expiresAt: keepExp });
     } else if (body.adminRole === 'producer' || body.adminRole === 'host') {
       fresh.adminRole = body.adminRole;
     }
@@ -466,6 +520,9 @@ function hostVoting_(body) {
 
 /** Ambiente do Aniversariante (somente quando adminRole === 'producer'): fotos aleatórias SEM identificação. */
 function honoreePhotos_(ev, token) {
+  if (isExpired_(ev)) {
+    return { ok: false, expired: true, name: ev.name, error: 'O prazo de 7 dias desta festa foi encerrado.' };
+  }
   if (ev.adminRole !== 'producer') {
     return { ok: false, disabled: true, name: ev.name, error: 'Este ambiente só fica ativo quando a festa é administrada pelo produtor.' };
   }
@@ -691,6 +748,7 @@ function getVotePhoto(senha, id, copyId) {
 
 /** Lista as fotos da festa (sem selfies de entrada) para o Telão ao vivo. */
 function wallList_(id, ev) {
+  if (isExpired_(ev)) return { ok: false, expired: true, error: 'O prazo de 7 dias desta festa foi encerrado.' };
   const eventFolder = DriveApp.getFolderById(ev.folderId);
   const challenges = eventConfig_(ev).challenges || [];
   const chBySlug = {};
@@ -837,7 +895,10 @@ function hostUpdate_(body) {
       if (name !== fresh.name) {
         try { DriveApp.getFolderById(fresh.folderId).setName(name); } catch (_) {}
       }
-      Object.assign(fresh, clean, { name: name });
+      // Limite de fotos e data de expiração só podem ser alterados pelo Administrador Geral
+      const keepMax = fresh.maxPhotos || DEFAULT_MAX_PHOTOS;
+      const keepExp = fresh.expiresAt || defaultExpiresAt_(fresh.created, fresh.endsAt);
+      Object.assign(fresh, clean, { name: name, maxPhotos: keepMax, expiresAt: keepExp });
     } else if (body.adminRole === 'producer' || body.adminRole === 'host') {
       fresh.adminRole = body.adminRole;
     }
@@ -881,6 +942,9 @@ function hostVoting_(body) {
 
 /** Ambiente do Aniversariante (somente quando adminRole === 'producer'): fotos aleatórias SEM identificação. */
 function honoreePhotos_(ev, token) {
+  if (isExpired_(ev)) {
+    return { ok: false, expired: true, name: ev.name, error: 'O prazo de 7 dias desta festa foi encerrado.' };
+  }
   if (ev.adminRole !== 'producer') {
     return { ok: false, disabled: true, name: ev.name, error: 'Este ambiente só fica ativo quando a festa é administrada pelo produtor.' };
   }
@@ -959,6 +1023,7 @@ function setupPassword(novaSenha, appUrlHint) {
 /** Retorna dados gerais do painel e lista de festas. */
 function getAdminData(senha, appUrlHint) {
   checkSenha_(senha);
+  ensureCleanupTrigger_();
   if (isValidExecUrl_(appUrlHint)) {
     const props = PropertiesService.getScriptProperties();
     if (!props.getProperty('app_url')) props.setProperty('app_url', appUrlHint);
@@ -1019,16 +1084,20 @@ function createEvent(senha, cfg) {
   try {
     const root = getRootFolder_();
     const folder = root.createFolder(name);
+    const nowIso = new Date().toISOString();
     const ev = Object.assign({
       name: name,
       folderId: folder.getId(),
       active: true,
+      photoCount: 0,
       hostKey: Utilities.getUuid().replace(/-/g, '').slice(0, 16),
       honoreeKey: Utilities.getUuid().replace(/-/g, '').slice(0, 16),
-      created: new Date().toISOString(),
+      created: nowIso,
     }, clean);
+    if (!ev.expiresAt) ev.expiresAt = defaultExpiresAt_(nowIso, ev.endsAt);
     const id = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
     saveEvent_(id, ev);
+    ensureCleanupTrigger_();
     return publicEvent_(id, ev);
   } finally {
     lock.releaseLock();
@@ -1052,6 +1121,8 @@ function updateEvent(senha, id, cfg) {
       try { DriveApp.getFolderById(ev.folderId).setName(name); } catch (_) { /* pasta sem acesso */ }
     }
     Object.assign(ev, clean, { name: name });
+    if (!ev.expiresAt) ev.expiresAt = defaultExpiresAt_(ev.created, ev.endsAt);
+    if (ev.expiresAt && Date.parse(ev.expiresAt) > Date.now()) ev.expiredHandled = false;
     saveEvent_(id, ev);
     return publicEvent_(id, ev);
   } finally {
@@ -1153,13 +1224,94 @@ const DEFAULT_REWARDS = [
   { kind: 'fotos', n: 20, title: 'Lente de ouro', prize: '' },
 ];
 
-/** Situação do envio: 'open', 'soon' (ainda não começou), 'ended' (horário acabou) ou 'closed' (encerrada no painel). */
+/** Situação do envio: 'open', 'soon', 'ended', 'full' (limite de fotos), 'expired' (7 dias) ou 'closed'. */
+function isExpired_(ev) {
+  if (!ev) return false;
+  if (ev.expiredHandled) return true;
+  return !!(ev.expiresAt && Date.now() > Date.parse(ev.expiresAt));
+}
+
+function defaultExpiresAt_(createdIso, endsAtIso) {
+  const baseMs = endsAtIso && !isNaN(Date.parse(endsAtIso))
+    ? Date.parse(endsAtIso)
+    : (createdIso && !isNaN(Date.parse(createdIso)) ? Date.parse(createdIso) : Date.now());
+  return new Date(baseMs + DEFAULT_RETENTION_DAYS * 86400000).toISOString();
+}
+
+function countEventPhotos_(ev) {
+  let total = 0;
+  try {
+    const eventFolder = DriveApp.getFolderById(ev.folderId);
+    const folders = eventFolder.getFolders();
+    while (folders.hasNext()) {
+      const gf = folders.next();
+      if (gf.isTrashed() || gf.getName() === VOTE_FOLDER) continue;
+      const files = gf.getFiles();
+      while (files.hasNext()) {
+        const f = files.next();
+        if (!f.isTrashed() && f.getName().indexOf('00_SELFIE') !== 0 && /^image\//.test(f.getMimeType())) total++;
+      }
+    }
+  } catch (_) {}
+  return total;
+}
+
+function ensureLimits_(id, ev) {
+  let dirty = false;
+  if (!(ev.maxPhotos >= 1)) { ev.maxPhotos = DEFAULT_MAX_PHOTOS; dirty = true; }
+  if (!ev.expiresAt) { ev.expiresAt = defaultExpiresAt_(ev.created, ev.endsAt); dirty = true; }
+  if (typeof ev.photoCount !== 'number') { ev.photoCount = countEventPhotos_(ev); dirty = true; }
+  if (dirty && id) saveEvent_(id, ev);
+  return ev;
+}
+
+/** Gatilho diário automático: encerra festas vencidas (7 dias) e move a pasta para a lixeira. */
+function limparFestasExpiradas() {
+  const props = PropertiesService.getScriptProperties();
+  const all = props.getProperties();
+  let cleaned = 0;
+  Object.keys(all).filter(k => k.indexOf('ev_') === 0).forEach(k => {
+    const id = k.slice(3);
+    let ev;
+    try { ev = JSON.parse(all[k]); } catch (_) { return; }
+    if (!ev.expiresAt) {
+      ev.expiresAt = defaultExpiresAt_(ev.created, ev.endsAt);
+      saveEvent_(id, ev);
+    }
+    if (!ev.expiredHandled && ev.expiresAt && Date.now() > Date.parse(ev.expiresAt)) {
+      ev.active = false;
+      ev.expiredHandled = true;
+      ev.expiredAt = new Date().toISOString();
+      try {
+        const folder = DriveApp.getFolderById(ev.folderId);
+        if (!folder.isTrashed()) folder.setTrashed(true);
+      } catch (_) {}
+      saveEvent_(id, ev);
+      cleaned++;
+    }
+  });
+  Logger.log('limparFestasExpiradas: ' + cleaned + ' festa(s) encerrada(s).');
+  return cleaned;
+}
+
+/** Cria o gatilho diário automático (04h) se ainda não existir. */
+function ensureCleanupTrigger_() {
+  try {
+    const exists = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'limparFestasExpiradas');
+    if (!exists) {
+      ScriptApp.newTrigger('limparFestasExpiradas').timeBased().everyDays(1).atHour(4).create();
+    }
+  } catch (_) { /* ignora se não houver permissão de trigger ainda */ }
+}
+
 function eventStatus_(ev) {
+  if (isExpired_(ev)) return 'expired';
   if (!ev.active) return 'closed';
   const cfg = liveConfig_(ev);
   const now = Date.now();
   if (cfg.startsAt && now < Date.parse(cfg.startsAt)) return 'soon';
   if (cfg.endsAt && now > Date.parse(cfg.endsAt)) return 'ended';
+  if (typeof ev.photoCount === 'number' && ev.photoCount >= (ev.maxPhotos || DEFAULT_MAX_PHOTOS)) return 'full';
   return 'open';
 }
 
@@ -1279,8 +1431,13 @@ function cleanConfig_(cfg) {
     }
   }
 
+  const maxPhotos = Math.max(10, Math.min(10000, parseInt(cfg.maxPhotos, 10) || DEFAULT_MAX_PHOTOS));
+  const expiresAt = when(cfg.expiresAt);
+
   return {
     adminRole: cfg.adminRole === 'producer' ? 'producer' : 'host',
+    maxPhotos: maxPhotos,
+    expiresAt: expiresAt,
     features: features,
     votingStart: votingStart,
     votingEnd: votingEnd,
@@ -1364,6 +1521,7 @@ function listEventsInternal_() {
 
 function publicEvent_(id, ev, baseUrl) {
   ensureKeys_(id, ev);
+  ensureLimits_(id, ev);
   const url = getSiteUrl_() || baseUrl || getAppUrl_();
   const base = url + (/\/$/.test(url) ? '' : '/');
   const cfg = eventConfig_(ev);
@@ -1371,6 +1529,10 @@ function publicEvent_(id, ev, baseUrl) {
     id: id,
     name: ev.name,
     adminRole: ev.adminRole === 'producer' ? 'producer' : 'host',
+    maxPhotos: ev.maxPhotos || DEFAULT_MAX_PHOTOS,
+    photoCount: ev.photoCount || 0,
+    expiresAt: ev.expiresAt || '',
+    expired: isExpired_(ev),
     features: cfg.features,
     selfieText: cfg.selfieText,
     startsAt: cfg.startsAt,

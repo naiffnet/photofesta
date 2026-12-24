@@ -1108,8 +1108,13 @@
       return;
     }
     if (status !== 'open') {
-      stop(info.name, 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖');
-      if (vs === 'open' || vs === 'closed') {
+      const endMsg = status === 'expired'
+        ? 'O prazo de 7 dias deste álbum foi encerrado. Obrigado por participar! 💖'
+        : status === 'full'
+          ? 'Esta festa atingiu o limite de ' + (info.maxPhotos || 1000) + ' fotos! Obrigado por participar! 💖'
+          : 'O envio de fotos desta festa foi encerrado. Obrigado por participar! 💖';
+      stop(info.name, endMsg);
+      if (status !== 'expired' && (vs === 'open' || vs === 'closed')) {
         const a = document.createElement('a');
         a.className = 'cta s0vote';
         a.href = new URL('votar/?e=' + EVENT, location.href).href;

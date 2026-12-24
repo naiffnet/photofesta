@@ -307,7 +307,7 @@
 
   <div id="app" hidden>
     <h1 id="evTitle">Minha festa</h1>
-    <p class="sub">Gerencie os desafios, recompensas, telão, votação e links deste evento.</p>
+    <p class="sub" id="evLimits">Gerencie os desafios, recompensas, telão, votação e links deste evento.</p>
 
     <!-- 1. Perfil do Administrador da Festa -->
     <section class="card">
@@ -487,11 +487,17 @@
     $('app').hidden = false;
     document.title = `Painel · ${ev.name}`;
     $('evTitle').textContent = ev.name;
+    const expTxt = ev.expiresAt ? new Date(ev.expiresAt).toLocaleDateString('pt-BR') : '7 dias';
+    $('evLimits').textContent = `📸 ${ev.photoCount || 0} de ${ev.maxPhotos || 1000} fotos · Álbum disponível até ${expTxt}`;
 
     const st = $('statusPill');
     st.hidden = false;
-    st.textContent = ev.active ? 'Recebendo fotos' : 'Envios encerrados';
-    st.classList.toggle('off', !ev.active);
+    const statusLabels = {
+      open: 'Recebendo fotos', soon: 'Agendada', full: 'Limite de fotos atingido',
+      expired: 'Prazo encerrado (7d)', ended: 'Horário encerrado', closed: 'Envios encerrados',
+    };
+    st.textContent = statusLabels[ev.status] || (ev.active ? 'Recebendo fotos' : 'Envios encerrados');
+    st.classList.toggle('off', ev.status !== 'open');
     $('toggleActiveBtn').textContent = ev.active ? 'Encerrar envios' : 'Reabrir envios';
 
     syncRoleUi(ev.adminRole);

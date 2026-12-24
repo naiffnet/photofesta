@@ -190,6 +190,14 @@
           <option value="producer">Produtor da festa (libera ambiente do aniversariante)</option>
         </select>
       </label>
+      <div class="pair">
+        <label>Limite de fotos<small>padrão: 1.000</small>
+          <input type="number" id="evMaxPhotos" min="10" max="10000" value="1000" inputmode="numeric">
+        </label>
+        <label>Expira em<small>vazio = +7 dias</small>
+          <input type="datetime-local" id="evExpiresAt">
+        </label>
+      </div>
       <div class="feat" data-feat="selfie">
         <div class="feat-h"><h3>Selfie de entrada</h3><label class="switch"><input type="checkbox" aria-label="Selfie de entrada"><span></span><em></em></label></div>
         <p class="hint top">Identifica quem tirou as fotos: fica como primeira foto na pasta do convidado.</p>
@@ -657,6 +665,8 @@
     FEATS.forEach(k => setFeat(k, !!f[k]));
     $('evName').value = ev ? ev.name : '';
     $('evAdminRole').value = (ev && ev.adminRole === 'producer') ? 'producer' : 'host';
+    $('evMaxPhotos').value = (ev && ev.maxPhotos) || 1000;
+    $('evExpiresAt').value = ev ? toLocalInput(ev.expiresAt) : '';
     $('evSelfie').value = ev ? ev.selfieText : SELFIE_DEFAULT;
     $('evStart').value = toLocalInput(ev && ev.startsAt);
     $('evEnd').value = toLocalInput(ev && ev.endsAt);
@@ -713,6 +723,8 @@
     return {
       name: $('evName').value.trim(),
       adminRole: $('evAdminRole').value === 'producer' ? 'producer' : 'host',
+      maxPhotos: parseInt($('evMaxPhotos').value, 10) || 1000,
+      expiresAt: fromLocalInput($('evExpiresAt').value),
       features: Object.fromEntries(FEATS.map(k => [k, getFeat(k)])),
       selfieText: $('evSelfie').value,
       votingStart: fromLocalInput($('evVoteStart').value),
@@ -796,6 +808,7 @@
     if (!list.length) { ul.innerHTML = '<li class="meta">Nenhuma festa ainda.</li>'; return; }
     const STATUS = {
       open: ['on', 'Recebendo fotos'], soon: ['soon', 'Agendada'],
+      full: ['off', 'Limite atingido'], expired: ['off', 'Expirada (7d)'],
       ended: ['off', 'Horário encerrado'], closed: ['off', 'Encerrada'],
     };
     for (const ev of list) {
@@ -807,6 +820,8 @@
       const st = STATUS[ev.status] || STATUS[ev.active ? 'open' : 'closed'];
       b.appendChild(el('span', { className: 'tag ' + st[0], textContent: st[1] }));
       const parts = ['Criada em ' + new Date(ev.created).toLocaleDateString('pt-BR')];
+      parts.push((ev.photoCount || 0) + '/' + (ev.maxPhotos || 1000) + ' fotos');
+      if (ev.expiresAt) parts.push('Expira ' + fmt(ev.expiresAt));
       parts.push(ev.adminRole === 'producer' ? 'Admin: Produtor da festa' : 'Admin: Aniversariante');
       const fe = ev.features || {};
       if (fe.schedule) parts.push('Envio: ' + (ev.startsAt ? fmt(ev.startsAt) : '…') + ' → ' + (ev.endsAt ? fmt(ev.endsAt) : '…'));
