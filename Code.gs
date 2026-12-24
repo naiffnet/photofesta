@@ -25,6 +25,7 @@ const SELFIE_PADRAO = 'Para sabermos quem tirou as fotos.';
 const MAX_BYTES = 25 * 1024 * 1024;
 const DEFAULT_MAX_PHOTOS = 1000;
 const DEFAULT_RETENTION_DAYS = 7;
+const MAX_RETENTION_DAYS = 30;
 
 // ---------------------------------------------------------------- páginas
 
@@ -1154,6 +1155,37 @@ function setEventActive(senha, id, active) {
   }
 }
 
+/** Estende o prazo de disponibilidade da festa (+7 dias ou até o máximo de 30 dias após a festa). */
+function extendEventRetention(senha, id, mode) {
+  checkSenha_(senha);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ev = getEvent_(id);
+    if (!ev) throw new Error('Festa não encontrada.');
+    ensureLimits_(id, ev);
+    const maxMs = Date.parse(maxExpiresAt_(ev));
+    let targetMs = maxMs;
+    if (mode === 'plus7') {
+      const base = Math.max(Date.now(), Date.parse(ev.expiresAt || '') || Date.now());
+      targetMs = Math.min(maxMs, base + 7 * 86400000);
+    }
+    ev.expiresAt = new Date(targetMs).toISOString();
+    if (targetMs > Date.now()) {
+      ev.expiredHandled = false;
+      try {
+        const folder = DriveApp.getFolderById(ev.folderId);
+        if (folder.isTrashed()) folder.setTrashed(false);
+      } catch (_) {}
+    }
+    saveEvent_(id, ev);
+    clearWallCache_(id);
+    return publicEvent_(id, ev);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ---------------------------------------------------------------- segurança e pastas
 
 function getRootFolder_() {
@@ -1213,12 +1245,19 @@ function isExpired_(ev) {
   return !!(ev.expiresAt && Date.now() > Date.parse(ev.expiresAt));
 }
 
-function defaultExpiresAt_(createdIso, endsAtIso, startsAtIso) {
+function eventBaseMs_(createdIso, endsAtIso, startsAtIso) {
   const pick = (endsAtIso && !isNaN(Date.parse(endsAtIso))) ? endsAtIso
     : (startsAtIso && !isNaN(Date.parse(startsAtIso))) ? startsAtIso
       : createdIso;
-  const baseMs = pick && !isNaN(Date.parse(pick)) ? Date.parse(pick) : Date.now();
-  return new Date(baseMs + DEFAULT_RETENTION_DAYS * 86400000).toISOString();
+  return pick && !isNaN(Date.parse(pick)) ? Date.parse(pick) : Date.now();
+}
+
+function defaultExpiresAt_(createdIso, endsAtIso, startsAtIso) {
+  return new Date(eventBaseMs_(createdIso, endsAtIso, startsAtIso) + DEFAULT_RETENTION_DAYS * 86400000).toISOString();
+}
+
+function maxExpiresAt_(ev) {
+  return new Date(eventBaseMs_(ev.created, ev.endsAt, ev.startsAt) + MAX_RETENTION_DAYS * 86400000).toISOString();
 }
 
 function countEventPhotos_(ev) {
@@ -1517,6 +1556,7 @@ function publicEvent_(id, ev, baseUrl) {
     maxPhotos: ev.maxPhotos || DEFAULT_MAX_PHOTOS,
     photoCount: ev.photoCount || 0,
     expiresAt: ev.expiresAt || '',
+    maxExpiresAt: maxExpiresAt_(ev),
     expired: isExpired_(ev),
     moderateWall: !!ev.moderateWall,
     termsAcceptedAt: ev.termsAcceptedAt || '',

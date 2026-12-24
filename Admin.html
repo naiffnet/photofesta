@@ -194,7 +194,7 @@
         <label>Limite de fotos<small>padrão: 1.000</small>
           <input type="number" id="evMaxPhotos" min="10" max="10000" value="1000" inputmode="numeric">
         </label>
-        <label>Expira em<small>vazio = +7 dias</small>
+        <label>Expira em<small>vazio = +7d · máx. 30d</small>
           <input type="datetime-local" id="evExpiresAt">
         </label>
       </div>
@@ -839,6 +839,12 @@
       const honoree = ev.adminRole === 'producer'
         ? el('a', { className: 'btn ghost', textContent: 'Aniversariante', href: ev.honoreeLink, target: '_blank', rel: 'noopener' })
         : null;
+      const ext30 = button('Estender 30d', async () => {
+        if (!confirm('Estender o prazo da festa "' + ev.name + '" para o máximo de 30 dias após a festa (R$ 29,90)?')) return;
+        ext30.disabled = true;
+        try { await run('extendEventRetention', senha, ev.id, 'max30'); renderList(await run('listEvents', senha)); }
+        catch (e) { alert(e.message); ext30.disabled = false; }
+      });
       const toggle = button(ev.active ? 'Encerrar envios' : 'Reabrir envios', async () => {
         toggle.disabled = true;
         try { await run('setEventActive', senha, ev.id, !ev.active); renderList(await run('listEvents', senha)); }
@@ -860,7 +866,7 @@
       if (honoree) row.append(honoree);
       row.append(screen, edit);
       if (fe.voting) row.append(button('Votação', () => showVoting(ev)));
-      row.append(folder, toggle, del);
+      row.append(folder, ext30, toggle, del);
       li.append(b, meta, row);
       ul.appendChild(li);
     }

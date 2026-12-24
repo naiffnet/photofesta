@@ -353,6 +353,11 @@
   <div id="app" hidden>
     <h1 id="evTitle">Minha festa</h1>
     <p class="sub" id="evLimits">Gerencie os desafios, recompensas, telão, votação e links deste evento.</p>
+    <div id="extendBar" style="margin:-12px 0 20px;" hidden>
+      <a class="btn btn-ghost" id="extendBtn" target="_blank" rel="noopener noreferrer" style="min-height:38px;font-size:0.82rem;border-color:rgba(198,255,61,0.45);color:var(--lime);">
+        ⏳ Precisa de mais tempo? Estender para 30 dias (R$ 29,90) →
+      </a>
+    </div>
 
     <!-- Aceite de Termos do Organizador (exibido até o primeiro aceite) -->
     <section class="card highlight" id="termsCard" hidden>
@@ -575,6 +580,13 @@
     $('evTitle').textContent = ev.name;
     const expTxt = ev.expiresAt ? new Date(ev.expiresAt).toLocaleDateString('pt-BR') : '7 dias';
     $('evLimits').textContent = `📸 ${ev.photoCount || 0} de ${ev.maxPhotos || 1000} fotos · Álbum disponível até ${expTxt}`;
+    const canExtend = ev.maxExpiresAt && ev.expiresAt && (Date.parse(ev.maxExpiresAt) - Date.parse(ev.expiresAt) > 3600000);
+    $('extendBar').hidden = !canExtend;
+    if (canExtend) {
+      $('extendBtn').href = 'https://wa.me/5551985985362?text=' + encodeURIComponent(
+        `Oi! Quero estender o prazo do álbum da festa "${ev.name}" (código ${ev.id}) para 30 dias por R$ 29,90 via Pix 🎉`
+      );
+    }
 
     const st = $('statusPill');
     st.hidden = false;
